@@ -76,7 +76,7 @@ function layoutWide(S, s) {
   const headH = S.sec ? $('.cog__head', S.sec).offsetHeight : 80;
   const availH = innerHeight - headerH() - headH - 150;
   const ng = S.groups.length, nf = S.fams.length;
-  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 19, 38);
+  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 17, 38);
 
   let y = PADY;
   S.groups.forEach((g, gi) => {
@@ -162,7 +162,7 @@ function render(S, opts = {}) {
   let s;
   if (wide) {
     const a = layoutWide(S, 1);
-    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, innerHeight < 820 ? .72 : .8));
+    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, .62));
     if (s < .999) layoutWide(S, s);
   } else {
     const a = layoutNarrow(S);
