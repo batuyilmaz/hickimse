@@ -69,3 +69,11 @@ Veriyi `hickimse-kaynak.zip` içindeki `nostratic_data.py` ve `turkic_data.py` d
 - **Zamirler:** ben ve biz'de Afroasyatik artık kesiksiz. Kim ve ne yine iki bölüm (`who`, `what`; ikinci kök yolakları `whob`, `whatb`); sol rayda tek bir kapsül içinde iki düğme.
 - **Sayılar:** başlık altındaki açıklama satırları kaldırıldı.
 - **Yönlendirme:** sayfa sonunda tek satırlık “Sıradaki: …” bağlantısı.
+
+## Tur 10 (Aralık 2026)
+- **Simgeler ve paylaşım görselleri** turkuaz: `favicon.svg`, `favicon.ico`, `icon-192/512`, `apple-touch-icon`, `logo.svg`. Sayfaya özel önizleme: `og`, `og-numbers`, `og-pronouns`, `og-turkic` (her biri `-tr` sürümüyle). Üretici: `head(..., og='og-numbers')`.
+- **Ağaçlar:** yazılar artık %90'ın altına küçülmüyor; sığmazsa bölüm uzar. Masaüstünde üzerine gelince, telefonda dokununca dilden köke giden yol vurgulanır.
+- **Dil bulucu:** genel bakıştaki “Dil bul” kutusu ya da tablodaki dil adı bir dili bütün ağaçlarda vurgular; alttaki şeritle ağaçlar arasında gezilir.
+- **Karşılaştırma tablosu:** sütun vurgusu; hücreye tıklayınca o ağaca gider ve dili vurgular.
+- **Turkic:** “Karşılaştır” sütunu numaralı dipnotlara dönüştü. Kenar notları (`sn()`): geniş ekranda paragrafın sağında, dar ekranda numaraya dokununca açılır.
+- **Sayfa geçişi:** destekleyen tarayıcılarda kısa bir solma (`@view-transition`).

@@ -84,7 +84,7 @@ function applyTheme(t, persist) {
   root.dataset.theme = t;
   if (persist) store.set('hk.theme', t);
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = (t === 'dark' || root.dataset.page === 'outis') ? '#090f24' : '#f1f5fa';
+  if (meta) meta.content = (t === 'dark' || root.dataset.page === 'outis') ? '#0d1416' : '#ffffff';
   $$('[data-theme-toggle]').forEach(b => b.setAttribute('aria-label', t === 'dark' ? hkT('Switch to light theme', 'Açık temaya geç') : hkT('Switch to dark theme', 'Koyu temaya geç')));
   window.dispatchEvent(new Event('hk:theme'));
 }
@@ -382,4 +382,12 @@ $$('[data-forget-marks]').forEach(b => b.addEventListener('click', () => {
 window.hk && (window.hk.marks = { read: readMarks, save: saveMarks, letters: MARKS });
 
 $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
+
+/* Kenar notları: dar ekranda düğmeyle açılır */
+$$('.sn__ref').forEach(b => b.addEventListener('click', () => {
+  const sn = b.closest('.sn');
+  const open = !sn.classList.contains('open');
+  sn.classList.toggle('open', open);
+  b.setAttribute('aria-expanded', String(open));
+}));
 })();

@@ -162,7 +162,7 @@ function render(S, opts = {}) {
   let s;
   if (wide) {
     const a = layoutWide(S, 1);
-    s = Math.max(Math.min(1, a.availW / S.W, a.availH / S.H), .6);
+    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, .9));
     if (s < .999) layoutWide(S, s);
   } else {
     const a = layoutNarrow(S);
@@ -242,7 +242,7 @@ function render(S, opts = {}) {
     activate(bg, () => toggle(S, k));
   };
   const drawLeaf = (l, x, y, langX) => {
-    const g = svgEl('g', { class: 'node node--leaf' + (l.proto ? ' proto' : '') + (l.cross ? ' cross' : ''), 'data-fam': l.idx, tabindex: 0, role: 'button', 'aria-label': l.form + ' ' + l.lang + hkT(' (copy form)', ' (biçimi kopyala)') }, gN);
+    const g = svgEl('g', { class: 'node node--leaf' + (l.proto ? ' proto' : '') + (l.cross ? ' cross' : '') + (FIND && matches(l.lang) ? ' found' : ''), 'data-fam': l.idx, tabindex: 0, role: 'button', 'aria-label': l.form + ' ' + l.lang + hkT(' (copy form)', ' (biçimi kopyala)') }, gN);
     svgEl('rect', { class: 'hit', x: x - 8, y: y - 13, width: langX - x + measure(l.lang, 'lang') + 18, height: 26, rx: 8 }, g);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 3.6 }, g);
     svgEl('text', { class: 'form', x: x + 12, y, dy: '.35em' }, g).textContent = l.form;
@@ -250,7 +250,10 @@ function render(S, opts = {}) {
     svgEl('text', { class: 'lang', x: langX, y, dy: '.35em' }, g).textContent = l.lang;
     l.g = g;
     nodes.push(l);
-    activate(g, async () => { toast(await copy(l.form) ? hkT('Copied ', 'Kopyalandı: ') + l.form : hkT('Copy failed', 'Kopyalanamadı')); });
+    activate(g, async () => {
+      if (!S.wide) { highlight(l); clearTimeout(S.hlT); S.hlT = setTimeout(clearHl, 2600); }
+      toast(await copy(l.form) ? hkT('Copied ', 'Kopyalandı: ') + l.form : hkT('Copy failed', 'Kopyalanamadı'));
+    });
   };
 
   if (wide) {
@@ -344,6 +347,7 @@ function render(S, opts = {}) {
     if (n.type !== 'root') { n.g.addEventListener('focus', () => highlight(n)); n.g.addEventListener('blur', clearHl); }
   });
 
+  applyFind(S);
   if (!S.animated && !reduce && !opts.noPre) canvas.classList.add('pre');
   if (opts.focus) { const t = nodes.find(n => n.type === opts.focus.type && n.name === opts.focus.name && n.gi === opts.focus.gi); if (t) t.g.focus({ preventScroll: true }); }
 }
@@ -468,6 +472,81 @@ $$('[data-bottom]').forEach(b => b.addEventListener('click', () => {
   scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
 }));
 
+/* ---- 7b. Dil bulucu: bir dili bütün ağaçlarda vurgula ---- */
+let FIND = '';
+const norm = x => x.toLocaleLowerCase(hkT('en', 'tr')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const matches = lang => { const n = norm(lang); return FIND.length > 1 && (n === FIND || n.startsWith(FIND) || n.includes(' ' + FIND)); };
+function applyFind(S) {
+  if (!S.svg) return;
+  const on = new Set();
+  if (FIND) leavesOf(S).forEach(l => { if (matches(l.lang)) for (let c = l; c; c = c.parent) on.add(c); });
+  S.found = [...on].filter(n => n.type === 'leaf').length;
+  S.svg.classList.toggle('finding', !!FIND && S.found > 0);
+  S.nodes.forEach(n => { n.g.classList.toggle('fpath', on.has(n)); if (n.type === 'leaf') n.g.classList.toggle('found', on.has(n)); });
+  S.links.forEach(l => l.p.classList.toggle('fpath', on.has(l.to) && on.has(l.from)));
+}
+const finder = $('#finder'), fOut = $('.finder__n'), chip = $('.findchip');
+let fIdx = -1;
+const hitSecs = () => sections.filter(S => S.found > 0);
+function setFind(q, jump) {
+  FIND = norm(q || '');
+  sections.forEach(applyFind);
+  const hs = hitSecs();
+  const label = (q || '').trim();
+  if (finder && finder.value !== label && jump !== 'typing') finder.value = label;
+  if (fOut) fOut.textContent = FIND.length > 1 ? (hs.length ? hkT(hs.length + (hs.length === 1 ? ' tree' : ' trees'), hs.length + ' ağaçta') : hkT('Not found', 'Bulunamadı')) : '';
+  $$('.matrix tbody tr[data-lang]').forEach(tr => tr.classList.toggle('found', FIND.length > 1 && matches(tr.dataset.lang)));
+  if (chip) {
+    chip.hidden = !(FIND.length > 1 && hs.length);
+    $('.findchip__t', chip).innerHTML = '';
+    const b = document.createElement('b'); b.textContent = label;
+    $('.findchip__t', chip).append(b, hkT(': ' + hs.length + (hs.length === 1 ? ' tree' : ' trees'), ': ' + hs.length + ' ağaçta'));
+  }
+  fIdx = -1;
+  if (jump === true && hs.length) step(1);
+}
+function step(d) {
+  const hs = hitSecs();
+  if (!hs.length) return;
+  const y = scrollY + headerH() + 20;
+  if (fIdx < 0) fIdx = d > 0 ? Math.max(0, hs.findIndex(S => S.sec.offsetTop >= y - 40)) : hs.length - 1;
+  else fIdx = (fIdx + d + hs.length) % hs.length;
+  if (fIdx < 0) fIdx = 0;
+  hs[fIdx].sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+if (finder) {
+  finder.closest('form').addEventListener('submit', e => { e.preventDefault(); setFind(finder.value, true); });
+  finder.addEventListener('input', () => {
+    setFind(finder.value, 'typing');
+    const exact = $$('#finderLangs option').some(o => norm(o.value) === norm(finder.value));
+    if (exact && hitSecs().length) step(1);
+  });
+  finder.addEventListener('keydown', e => { if (e.key === 'Escape') setFind(''); });
+}
+if (chip) {
+  $('[data-find-next]', chip).addEventListener('click', () => step(1));
+  $('[data-find-prev]', chip).addEventListener('click', () => step(-1));
+  $('[data-find-clear]', chip).addEventListener('click', () => { setFind(''); if (finder) finder.focus({ preventScroll: true }); });
+}
+
+/* Karşılaştırma tablosu: sütun vurgusu, hücreden ağaca, dil adından bulucuya */
+const mx = $('.matrix');
+if (mx) {
+  const colOn = i => $$('tr', mx).forEach(tr => { const c = tr.children[i]; $$('.col-on', tr).forEach(x => x !== c && x.classList.remove('col-on')); if (c && i > 0) c.classList.add('col-on'); });
+  mx.addEventListener('pointerover', e => { const c = e.target.closest('td,th'); if (c && c.parentElement) colOn([...c.parentElement.children].indexOf(c)); });
+  mx.addEventListener('pointerleave', () => $$('.col-on', mx).forEach(x => x.classList.remove('col-on')));
+  mx.addEventListener('click', e => {
+    const b = e.target.closest('[data-find]');
+    if (b) { setFind(b.dataset.find, true); return; }
+    const td = e.target.closest('td[data-go]');
+    if (!td) return;
+    const tr = td.closest('tr');
+    if (tr.dataset.lang && !tr.classList.contains('proto')) setFind(tr.dataset.lang, false);
+    const t = document.getElementById(td.dataset.go);
+    if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+}
+
 /* ---- 8. Alıntı ---- */
 const cite = $('[data-cite]');
 const accessed = $('[data-accessed]');
@@ -505,7 +584,7 @@ addEventListener('resize', () => {
 renderAll(false);
 observeReveal();
 const fontsReady = document.fonts && document.fonts.load
-  ? Promise.all(['italic 600 22px "Noto Serif IPA"', '15px "Noto Serif IPA"', 'italic 15px "Noto Serif IPA"', '700 13px "Plus Jakarta Sans"', '12px "Plus Jakarta Sans"'].map(f => document.fonts.load(f))).catch(() => {}).then(() => document.fonts.ready)
+  ? Promise.all(['italic 600 22px "Noto Serif IPA"', '15px "Noto Serif IPA"', 'italic 15px "Noto Serif IPA"', '600 13px "IBM Plex Sans"', '12px "IBM Plex Sans"', 'italic 12px "IBM Plex Sans"'].map(f => document.fonts.load(f))).catch(() => {}).then(() => document.fonts.ready)
   : Promise.resolve();
 fontsReady.then(() => {
   widths.clear();

@@ -11,5 +11,5 @@
   root.dataset.theme = saved === 'dark' ? 'dark' : 'light';
 
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = (root.dataset.theme === 'dark' || root.dataset.page === 'outis') ? '#090f24' : '#f1f5fa';
+  if (meta) meta.content = (root.dataset.theme === 'dark' || root.dataset.page === 'outis') ? '#0d1416' : '#ffffff';
 })();
