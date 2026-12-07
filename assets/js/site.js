@@ -169,7 +169,7 @@ if (root.dataset.fragments === 'odyssey' && !reduce) {
   wrap.setAttribute('aria-hidden', 'true');
   document.body.prepend(wrap);
   const SETS = { odyssey: ['Οὖτις • nobody', 'Πολύφημος', 'οἶνοψ πόντος', 'hiç kimse', 'νόστος • return', 'μῆτις • cunning', 'nemo', 'Ὀδυσσεύς', 'Κύκλωψ', 'Ἰθάκη'] };
-  const FRAGS = SETS[root.dataset.fragments] || ['*hoikʷ • 1', '*kekʷ • 2', 'Οὖτις • nobody', '*kwed • 3', '*kwatw • 4', 'nemo • nobody', '*penh • 5', '𐱅𐰇𐰼𐰜 • türük',
+  const FRAGS = SETS[root.dataset.fragments] || ['*hoikʷ • 1', '*kʷek • 2', 'Οὖτις • nobody', '*ked • 3', '*kwadw • 4', 'nemo • nobody', '*penh • 5', '𐱅𐰇𐰼𐰜 • türük',
     '*heth • 6', 'hiç kimse • nobody', '*sept • 7', '*mi • ben', '*te • sen'];
   let k = 0;
   setInterval(() => {
@@ -354,32 +354,8 @@ if (pdlg) {
   document.addEventListener('click', e => { if (e.target.closest('[data-privacy-open]')) { e.preventDefault(); open(); } });
   pdlg.addEventListener('click', e => { if (e.target === pdlg) pdlg.close(); });
 }
-/* ==========================================================================
-   Outis bulmacası: siteye dağılmış beş işaret
-   ========================================================================== */
-const MARKS = ['μ', 'ῆ', 'τ', 'ι', 'ς'];
-const readMarks = () => { try { return JSON.parse(localStorage.getItem('hk.marks') || '[]').filter(n => n >= 0 && n < 5); } catch (e) { return []; } };
-const saveMarks = m => { try { localStorage.setItem('hk.marks', JSON.stringify(m)); } catch (e) { /* özel mod */ } };
-const paintClues = () => { const m = readMarks(); $$('[data-clue]').forEach(b => b.classList.toggle('found', m.includes(+b.dataset.clue))); };
-$$('[data-clue]').forEach(b => b.addEventListener('click', e => {
-  e.preventDefault();
-  e.stopPropagation();
-  const n = +b.dataset.clue;
-  const m = readMarks();
-  if (!m.includes(n)) { m.push(n); saveMarks(m); }
-  paintClues();
-  toast(m.length >= 5
-    ? hkT('All five marks found. Nobody is waiting in the cave.', 'Beş işaretin hepsi bulundu. Mağarada hiç kimse bekliyor.')
-    : hkT('A mark: ', 'Bir işaret: ') + MARKS[n] + ' (' + m.length + '/5)', 3400);
-  window.hkTrack && window.hkTrack('clue_found', { label: String(n) });
-}));
-paintClues();
-$$('[data-forget-marks]').forEach(b => b.addEventListener('click', () => {
-  saveMarks([]);
-  paintClues();
-  toast(hkT('The marks are gone. Nobody remembers.', 'İşaretler silindi. Hiç kimse hatırlamıyor.'), 3200);
-}));
-window.hk && (window.hk.marks = { read: readMarks, save: saveMarks, letters: MARKS });
+/* Eski bulmaca verisini temizle (bulmaca kaldırıldı) */
+try { localStorage.removeItem('hk.marks'); } catch (e) { /* özel mod */ }
 
 $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
 
@@ -389,5 +365,13 @@ $$('.sn__ref').forEach(b => b.addEventListener('click', () => {
   const open = !sn.classList.contains('open');
   sn.classList.toggle('open', open);
   b.setAttribute('aria-expanded', String(open));
+}));
+
+/* Künye: erişim tarihi ve kopyalama (bütün sayfalar) */
+const accessed = $('[data-accessed]');
+if (accessed) accessed.textContent = new Date().toLocaleDateString(hkT('en-GB', 'tr-TR'), { day: 'numeric', month: 'long', year: 'numeric' });
+$$('[data-cite]').forEach(b => b.addEventListener('click', async () => {
+  const txt = ($('#citeText') || {}).textContent || '';
+  toast(await copy(txt.trim().replace(/\s+/g, ' ')) ? hkT('Citation copied', 'Künye kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
 }));
 })();

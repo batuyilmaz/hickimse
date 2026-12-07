@@ -19,7 +19,7 @@ const seen = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch (
 const markSeen = () => { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* özel mod vb. */ } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-console.log('%cΟὖτις', 'font:600 30px Georgia,serif;color:#6fb8ff', hkT('\nnobody is here. (nobody is also watching.)\nfive marks are hidden on five pages. collect them.', '\nburada hiç kimse yok. (hiç kimse de izliyor.)\nbeş sayfada beş işaret saklı. topla onları.'));
+console.log('%cΟὖτις', 'font:600 30px Georgia,serif;color:#6fb8ff', hkT('\nnobody is here. (nobody is also watching.)', '\nburada hiç kimse yok. (hiç kimse de izliyor.)'));
 
 /* ==========================================================================
    Mağara ışığı: imleç etrafında açılan bir meşale, arka planı karartır
@@ -185,30 +185,6 @@ eye.addEventListener('pointerdown', () => { holdT = setTimeout(() => { if (!stat
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => eye.addEventListener(t, () => { clearTimeout(holdT); eye.classList.remove('eye--wide'); }));
 
 /* ==========================================================================
-   Beş işaret: bulunanlar burada dizilir; hepsi bulununca mağaradan çıkış açılır
-   ========================================================================== */
-const DOOR = (root.lang === 'tr' ? '/tr' : '') + '/outis/metis/';
-const marksBox = $('#marks');
-const readM = () => (window.hk && window.hk.marks ? window.hk.marks.read() : []);
-const allFound = () => readM().length >= 5;
-function paintMarks() {
-  if (!marksBox) return;
-  const m = readM(), L = ['μ', 'ῆ', 'τ', 'ι', 'ς'];
-  marksBox.querySelectorAll('.marks__slot').forEach((el, i) => {
-    const on = m.includes(i);
-    el.textContent = on ? L[i] : '';
-    el.classList.toggle('on', on);
-  });
-  marksBox.classList.toggle('done', m.length >= 5);
-  const door = $('#door');
-  if (door) door.hidden = m.length < 5;
-  const c = $('#marksCount');
-  if (c) c.textContent = m.length + ' / 5';
-}
-paintMarks();
-addEventListener('storage', paintMarks);
-
-/* ==========================================================================
    Yazılan kelimeler
    ========================================================================== */
 let buf = '';
@@ -230,7 +206,7 @@ const WORDS = {
   hickimse() { hk.toast(hkT('That is the old spelling. Nobody minds.', 'Eski yazılışı bu. Hiç kimse aldırmaz.'), 3600); },
   hiçkimse() { hk.toast(GREEK, 7000); },
   odysseus: ship,
-  metis() { if (allFound()) { location.href = DOOR; return; } hk.toast(hkT('μῆτις means cunning. It also sounds a little like “nobody”. Find the five marks first.', 'μῆτις kurnazlık demek; kulağa biraz “hiç kimse” gibi de gelir. Önce beş işareti bul.'), 5200); },
+  metis() { hk.toast(hkT('μῆτις means cunning. It also sounds a little like “nobody”.', 'μῆτις kurnazlık demek; kulağa biraz “hiç kimse” gibi de gelir.'), 5200); },
   polyphemus() { hk.toast(hkT('Πολύφημος: “much spoken of”. Everyone knows his name. No one knows who blinded him.', 'Πολύφημος: “çok konuşulan”. Herkes adını bilir; onu kimin kör ettiğini kimse bilmez.'), 6200); }
 };
 addEventListener('keydown', e => {

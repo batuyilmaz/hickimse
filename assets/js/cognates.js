@@ -74,9 +74,9 @@ function rowsOf(S) {
 function layoutWide(S, s) {
   const availW = Math.max(280, S.host.clientWidth);
   const headH = S.sec ? $('.cog__head', S.sec).offsetHeight : 80;
-  const availH = innerHeight - headerH() - headH - 108;
+  const availH = innerHeight - headerH() - headH - 150;
   const ng = S.groups.length, nf = S.fams.length;
-  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 22, 38);
+  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 19, 38);
 
   let y = PADY;
   S.groups.forEach((g, gi) => {
@@ -162,7 +162,7 @@ function render(S, opts = {}) {
   let s;
   if (wide) {
     const a = layoutWide(S, 1);
-    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, .9));
+    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, innerHeight < 820 ? .72 : .8));
     if (s < .999) layoutWide(S, s);
   } else {
     const a = layoutNarrow(S);
@@ -547,13 +547,6 @@ if (mx) {
   });
 }
 
-/* ---- 8. Alıntı ---- */
-const cite = $('[data-cite]');
-const accessed = $('[data-accessed]');
-if (accessed) accessed.textContent = new Date().toLocaleDateString(hkT('en-GB', 'tr-TR'), { day: 'numeric', month: 'long', year: 'numeric' });
-if (cite) cite.addEventListener('click', async () => {
-  toast(await copy($('#citeText').textContent.trim().replace(/\s+/g, ' ')) ? hkT('Citation copied', 'Künye kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
-});
 
 /* ---- 9. Başlangıç ---- */
 document.documentElement.classList.add('trees');

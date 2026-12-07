@@ -26,7 +26,7 @@ Site statik: bu klasörün içeriğini olduğu gibi yayınla (eski dosyaların h
 - **Ana sayfa:** Arkada çok soluk, kıtaları gösteren bir dünya haritası (Natural Earth verisi, siteye gömülü). Üst menüye "Home / Ana sayfa" eklendi (telefonda ev simgesi).
 - **Outis bulmacası:** Siteye beş Yunan harfi saklandı (μ ῆ τ ι ς = μῆτις, "kurnazlık"). Bulunan harfler Outis sayfasında diziliyor; beşi bulununca "Mağaradan çık" düğmesi açılıyor ve gizli sayfaya (`/outis/metis/`) gidiyor. Gizli sayfa arama motorlarına kapalı, site haritasında yok.
   - Yerleri (çözüm, kimseye söyleme): μ ana sayfada haritada İthaka'nın üstünde; ῆ arşiv açıklamasının sonunda; τ sayılar sayfasında kulenin sağ üstünde; ι zamirler sayfasında aynı yerde; ς Türk dilleri sayfasında dikili taşın sağ altında.
-- **Yeni yazı:** `build_site.py` içindeki `entries()` listesine bir satır ekle; arşiv ve ana sayfa oradan üretiliyor. (RSS kaldırıldı.)
+- **Yeni yazı:** `build_site.py` içindeki `entries()` listesine bir satır ekle; arşiv ve ana sayfa oradan üretiliyor.
 - **Türk dilleri sayfası:** `/turkic/`. Senin tablolarından: 1–1000 sayı tablosu (Türkçe, Çuvaşça, Erken Türkçe, anlam ayrıştırma, ek, karşılaştırma), ses değişimleri, sayı sayı hece ayrıştırması ve uygulanan değişimler, zamir tablosu, ve dipnot: Türk–Ural (ortak yapı listesi + sayı ve zamir karşılaştırması) ile Bask–Türk–Ural büyük tablosu.
 - **Analitik:** Artık tarayıcının "Do Not Track / GPC" ayarına bakılmıyor; herkes için varsayılan açık. Ziyaretçi Gizlilik ayarlarından kapatırsa kapalı kalıyor. Gizlilik metni buna göre güncellendi.
 
@@ -77,3 +77,11 @@ Veriyi `hickimse-kaynak.zip` içindeki `nostratic_data.py` ve `turkic_data.py` d
 - **Karşılaştırma tablosu:** sütun vurgusu; hücreye tıklayınca o ağaca gider ve dili vurgular.
 - **Turkic:** “Karşılaştır” sütunu numaralı dipnotlara dönüştü. Kenar notları (`sn()`): geniş ekranda paragrafın sağında, dar ekranda numaraya dokununca açılır.
 - **Sayfa geçişi:** destekleyen tarayıcılarda kısa bir solma (`@view-transition`).
+
+## Tur 11 (Aralık 2026)
+- **Veri artık CSV:** bütün biçimler, yolaklar ve Türk dilleri tabloları `tools/data/*.csv` içinde; ayrıntı `tools/README.md`.
+- **Kökler:** 2 *kʷek, 3 *ked, 4 *kwadw (yolaklar buna göre yeniden yazıldı).
+- **Zamirler:** kim bölümü *kʷi kökündeki bütün biçimleri (kim ve ne), ne bölümü *ma kökündekileri içeriyor; yapraklarda anlam yazıyor.
+- **Yeni sayfa:** `/sounds/` Ses Denklikleri: denklik tablosu (`denklikler.csv`), iki aile karşılaştırma aracı, harita (`harita.json`), terimler (`terimler.csv`).
+- **Kaldırılanlar:** Outis harf bulmacası ve Mêtis sayfası; ana sayfadaki açıklama satırı.
+- **Görünüm:** sade künye satırı, sade arşiv listesi ve çizgi ikonlar, “Ana Sayfa” yazımı, sayı başlıklarının üst çubuğa yapışması düzeltildi.
