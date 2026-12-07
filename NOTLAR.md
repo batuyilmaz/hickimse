@@ -60,5 +60,12 @@ Veriyi `hickimse-kaynak.zip` içindeki `nostratic_data.py` ve `turkic_data.py` d
 - **Kimlik:** “filoloğun saha atlası”. Arka plan: yavaş kayan eş yükselti (topografya) çizgileri (`assets/img/contours.svg`, CSS maskesi; imleçle hafif paralaks). Yazı tipleri: Alegreya (serif) + Alegreya Sans. Renk: taş kâğıt + kırmızı mürekkep (rubrik).
 - **Menü:** “Outis” yerine “Who are we? / Biz kimiz?”.
 - **Ağaç gösterimi:** kesikli çizgi + aile adının önünde `?` = kökle bağı belirsiz. Kesikli çerçeveli `?` kök = bilinmeyen ya da bağımsız köken (yolak kutusu yok).
-- **Veri (`nostratic_data.py`):** aileye `'u': True` belirsiz bağ; köke `'unknown': True` bilinmeyen kök. Zamir ağaçları `PRONOUN_TREES` içinde (karşılaştırma tablosu düz `PRONOUNS`'u kullanır). Kim/ne tek bölüm (`q`): k/q/h sesleri *kʷi, m/n sesleri *ma altında; Yakutça tuoχ ikisine de uymadığı için dışarıda.
+- **Veri (`nostratic_data.py`):** aileye `'u': True` belirsiz bağ; köke `'unknown': True` bilinmeyen kök. Zamir ağaçları `PRONOUN_TREES` içinde (karşılaştırma tablosu düz `PRONOUNS`'u kullanır). Kim/ne: k/q/h sesleri *kʷi, m/n sesleri *ma altında; Yakutça tuoχ ikisine de uymadığı için dışarıda.
 - **Yolak anahtarları:** ikinci kök `+b` (`1b`, `1sgb`, `qb`).
+
+## Tur 9 (Aralık 2026)
+- **Kimlik değişti:** beyaz zemin, turkuaz vurgu (`--accent` #066f73, koyu bant `--accent-deep`), yazı tipi IBM Plex Sans; biçimler Noto Serif IPA. Arka plandaki çizgiler ve kayan yazılar kaldırıldı (kayan yazılar yalnızca Outis'te). Alt bilgi koyu turkuaz bant.
+- **Ağaç:** belirsiz (kesikli) aileler her kökün en altında. Yolağı olmayan (`None`) ailelerde `?` düğmesi yok.
+- **Zamirler:** ben ve biz'de Afroasyatik artık kesiksiz. Kim ve ne yine iki bölüm (`who`, `what`; ikinci kök yolakları `whob`, `whatb`); sol rayda tek bir kapsül içinde iki düğme.
+- **Sayılar:** başlık altındaki açıklama satırları kaldırıldı.
+- **Yönlendirme:** sayfa sonunda tek satırlık “Sıradaki: …” bağlantısı.

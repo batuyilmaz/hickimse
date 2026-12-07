@@ -121,12 +121,11 @@ $$('[data-top]').forEach(b => b.addEventListener('click', () => {
 }));
 
 /* ==========================================================================
-   Arka plan: eş-yükselti çizgileri (dil haritası gibi), iki katman, çok yavaş kayar
+   Arka plan: sade zemin katmanı (yalnızca çok hafif bir ışık; süs yok)
    ========================================================================== */
 const amb = document.createElement('div');
 amb.className = 'ambient';
 amb.setAttribute('aria-hidden', 'true');
-amb.innerHTML = '<div class="contours contours--a"></div><div class="contours contours--b"></div>';
 document.body.prepend(amb);
 
 const ptr = { x: innerWidth / 2, y: innerHeight * .4, on: false };
@@ -137,7 +136,6 @@ addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = fal
 root.addEventListener('mouseleave', () => { ptr.on = false; });
 
 const kineticHooks = [];
-const topo = $('.contours--b', amb), par = { x: 0, y: 0 };
 // Kaydırma ilerlemesi (0–1) yumuşatılır ve CSS'e --sp olarak verilir: arka plan sayfayla birlikte değişir
 let spT = 0, spV = 0, spLast = -1;
 const readSp = () => { const m = document.documentElement.scrollHeight - innerHeight; spT = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0; };
@@ -148,13 +146,6 @@ readSp();
   if (!reduce) {
     spV += (spT - spV) * .08;
     if (Math.abs(spV - spLast) > .0004) { spLast = spV; root.style.setProperty('--sp', spV.toFixed(4)); }
-  }
-  // Üst eş-yükselti katmanı imlece göre birkaç piksel kayar (derinlik hissi; dokunmatikte yok)
-  if (!reduce && ptr.on) {
-    par.x += ((ptr.x / innerWidth - .5) - par.x) * .03;
-    par.y += ((ptr.y / innerHeight - .5) - par.y) * .03;
-    topo.style.setProperty('--px', (par.x * -14).toFixed(2) + 'px');
-    topo.style.setProperty('--py', (par.y * -14).toFixed(2) + 'px');
   }
   if (!reduce) kineticHooks.forEach(f => f());
   requestAnimationFrame(frame);
@@ -172,7 +163,7 @@ $$('.card').forEach(el => {
 /* ==========================================================================
    Kayan parçalar: sayı kökleri ve "hiç kimse" kavramı (yalnızca html[data-fragments])
    ========================================================================== */
-if (root.hasAttribute('data-fragments') && !reduce && root.dataset.fragments !== 'none') {
+if (root.dataset.fragments === 'odyssey' && !reduce) {
   const wrap = document.createElement('div');
   wrap.className = 'fragments';
   wrap.setAttribute('aria-hidden', 'true');
