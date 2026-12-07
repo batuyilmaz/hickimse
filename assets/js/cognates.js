@@ -27,9 +27,9 @@ const mkLeaf = (k, fi) => ({ type: 'leaf', idx: k[2] || fi, lang: k[0], form: k[
 const sections = DATA.map((d, i) => {
   const host = $('[data-tree="' + i + '"]');
   const groups = d.roots.map((r, gi) => ({
-    type: 'root', gi, recon: r.recon,
+    type: 'root', gi, recon: r.recon, unknown: !!r.x,
     fams: r.fams.map(f => ({
-      type: 'fam', idx: f.i, name: f.n, open: true, gi,
+      type: 'fam', idx: f.i, name: f.n, open: true, gi, unsure: !!f.u, label: (f.u ? '? ' : '') + f.n,
       hasPath: Object.prototype.hasOwnProperty.call(r.paths, f.i), path: r.paths[f.i],
       kids: f.k.map(k => Array.isArray(k) ? mkLeaf(k, f.i)
         : { type: 'branch', idx: f.i, name: k.b, open: true, kids: k.k.map(l => mkLeaf(l, f.i)) })
@@ -101,9 +101,9 @@ function layoutWide(S, s) {
   const leaves = leavesOf(S);
   const hasBranch = S.fams.some(f => f.kids.some(k => k.type === 'branch'));
   S.btn = BTN / (s || 1);
-  S.groups.forEach(g => { g.pw = measure(g.recon, 'recon') + PILL_PAD * 2; });
+  S.groups.forEach(g => { g.pw = Math.max(measure(g.recon, 'recon') + PILL_PAD * 2, g.unknown ? 56 : 0); });
   S.rootW = Math.max(...S.groups.map(g => g.pw)) + 14;
-  S.famW = Math.max(...S.fams.map(f => measure(f.name, 'fam-label') + (f.hasPath ? S.btn : 0)));
+  S.famW = Math.max(...S.fams.map(f => measure(f.label, 'fam-label') + (f.hasPath ? S.btn : 0)));
   S.brW = hasBranch ? Math.max(...S.fams.flatMap(f => f.kids.filter(k => k.type === 'branch').map(k => measure(k.name, 'branch-label')))) : 0;
   S.formW = Math.max(...leaves.map(l => measure(l.form, 'form')));
   S.langW = Math.max(...leaves.map(l => measure(l.lang, 'lang')));
@@ -130,7 +130,7 @@ function layoutNarrow(S) {
   const leaves = [];
   S.groups.forEach((g, gi) => {
     if (gi) y += 22;
-    g.pw = measure(g.recon, 'recon') + PILL_PAD * 2;
+    g.pw = Math.max(measure(g.recon, 'recon') + PILL_PAD * 2, g.unknown ? 56 : 0);
     g.y = y + PILL_H / 2;
     y += PILL_H + 10;
     g.fams.forEach(f => {
@@ -151,7 +151,7 @@ function layoutNarrow(S) {
   S.H = y + 8;
   S.btn = BTN;
   S.langX = leaves.length ? Math.max(...leaves.map(l => l.x + 12 + measure(l.form, 'form'))) + 14 : FX + IND * 2;
-  const famRight = Math.max(...S.fams.map(f => FX + 12 + measure(f.name, 'fam-label') + (f.hasPath ? BTN + 4 : 0)));
+  const famRight = Math.max(...S.fams.map(f => FX + 12 + measure(f.label, 'fam-label') + (f.hasPath ? BTN + 4 : 0)));
   S.W = Math.max(S.langX + (leaves.length ? Math.max(...leaves.map(l => measure(l.lang, 'lang'))) : 0), famRight, ...S.groups.map(g => g.pw)) + 6;
   return { availW };
 }
@@ -192,10 +192,11 @@ function render(S, opts = {}) {
   [[0, 'var(--ink)'], [.42, 'var(--ink)'], [.5, 'var(--accent)'], [.58, 'var(--ink)'], [1, 'var(--ink)']].forEach(([o, c]) => svgEl('stop', { offset: o, style: 'stop-color:' + c }, lg));
   if (!reduce) svgEl('animateTransform', { attributeName: 'gradientTransform', type: 'translate', values: '-1.2 0;1.2 0;1.2 0', keyTimes: '0;.45;1', dur: '6s', repeatCount: 'indefinite' }, lg);
 
-  const addLink = (d, idx, from, to) => {
+  const addLink = (d, idx, from, to, unsure) => {
     const p = svgEl('path', { class: 'link', d }, gL);
     p.dataset.fam = idx;
-    if (to && to.cross) p.classList.add('link--cross');
+    if ((to && to.cross) || unsure) p.classList.add('link--cross');
+    if (from && from.unknown) p.classList.add('link--unknown');
     links.push({ p, from, to });
   };
   const curve = (x1, y1, x2, y2) => { const xm = mid(x1, x2); return 'M' + x1 + ',' + y1 + ' C' + xm + ',' + y1 + ' ' + xm + ',' + y2 + ' ' + x2 + ',' + y2; };
@@ -206,21 +207,24 @@ function render(S, opts = {}) {
   };
 
   const drawRoot = (g, px, py) => {
-    const node = svgEl('g', { class: 'node node--root' }, gN);
+    const node = svgEl('g', { class: 'node node--root' + (g.unknown ? ' node--unknown' : '') }, gN);
+    if (g.unknown) node.setAttribute('aria-label', hkT('Unknown or independent root', 'Bilinmeyen ya da bağımsız kök'));
     svgEl('rect', { class: 'root-pill', x: px, y: py - PILL_H / 2, width: g.pw, height: PILL_H, rx: PILL_H / 2 }, node);
     const t = svgEl('text', { class: 'recon', x: px + g.pw / 2, y: py, dy: '.35em', 'text-anchor': 'middle' }, node);
-    if (!reduce) t.setAttribute('fill', 'url(#' + shine + ')');
+    if (!reduce && !g.unknown) t.setAttribute('fill', 'url(#' + shine + ')');
     t.textContent = g.recon;
     g.g = node;
     nodes.push(g);
     return node;
   };
   const drawFam = (f, x, y, labelX) => {
-    const labelW = measure(f.name, 'fam-label');
-    const g = svgEl('g', { class: 'node node--fam' + (f.open ? '' : ' node--collapsed'), 'data-fam': f.idx, tabindex: 0, role: 'button', 'aria-expanded': String(f.open), 'aria-label': f.name + (f.open ? hkT(', expanded', ', açık') : hkT(', collapsed', ', kapalı')) }, gN);
+    const labelW = measure(f.label, 'fam-label');
+    const g = svgEl('g', { class: 'node node--fam' + (f.open ? '' : ' node--collapsed') + (f.unsure ? ' node--unsure' : ''), 'data-fam': f.idx, tabindex: 0, role: 'button', 'aria-expanded': String(f.open), 'aria-label': f.name + (f.unsure ? hkT(', uncertain link', ', bağı belirsiz') : '') + (f.open ? hkT(', expanded', ', açık') : hkT(', collapsed', ', kapalı')) }, gN);
     svgEl('rect', { class: 'hit', x: x - 10, y: y - 14, width: labelX - x + 12 + labelW, height: 28, rx: 8 }, g);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 5.5 }, g);
-    svgEl('text', { class: 'fam-label', x: labelX, y, dy: '.35em' }, g).textContent = f.name;
+    const ft = svgEl('text', { class: 'fam-label', x: labelX, y, dy: '.35em' }, g);
+    if (f.unsure) { svgEl('tspan', { class: 'unsure-q' }, ft).textContent = '? '; }
+    ft.appendChild(document.createTextNode(f.name));
     f.g = g;
     f.bx = labelX + labelW + S.btn / 2 + 2;
     nodes.push(f);
@@ -255,7 +259,7 @@ function render(S, opts = {}) {
       const rx = S.x0 + g.pw;
       g.fams.forEach(f => {
         f.parent = g;
-        addLink(curve(rx, g.y, S.x1, f.y), f.idx, g, f);
+        addLink(curve(rx, g.y, S.x1, f.y), f.idx, g, f, f.unsure);
         const lw = drawFam(f, S.x1, f.y, S.x1 + 14);
         f.lx = S.x1 + 14 + lw + (f.hasPath ? S.btn : 0) + 6;
         if (!f.open) return;
@@ -269,8 +273,8 @@ function render(S, opts = {}) {
         });
       });
       // kök noktası: dalların birleştiği yer
-      svgEl('circle', { class: 'root-ring', cx: rx, cy: g.y, r: 5 }, g.g);
-      svgEl('circle', { class: 'root-dot', cx: rx, cy: g.y, r: 5 }, g.g);
+      if (!g.unknown) svgEl('circle', { class: 'root-ring', cx: rx, cy: g.y, r: 5 }, g.g);
+      svgEl('circle', { class: 'root-dot' + (g.unknown ? ' root-dot--unknown' : ''), cx: rx, cy: g.y, r: 5 }, g.g);
     });
   } else {
     S.groups.forEach(g => {
@@ -280,7 +284,7 @@ function render(S, opts = {}) {
       links.push({ p: trunk, from: g, to: g });
       g.fams.forEach(f => {
         f.parent = g;
-        addLink(elbow(TX, g.y, FX - 6, f.y), f.idx, g, f);
+        addLink(elbow(TX, g.y, FX - 6, f.y), f.idx, g, f, f.unsure);
         drawFam(f, FX, f.y, FX + 12);
         if (!f.open) return;
         const lastK = f.kids[f.kids.length - 1];
@@ -297,8 +301,8 @@ function render(S, opts = {}) {
           } else drawLeaf(k, k.x, k.y, S.langX);
         });
       });
-      svgEl('circle', { class: 'root-ring', cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
-      svgEl('circle', { class: 'root-dot', cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
+      if (!g.unknown) svgEl('circle', { class: 'root-ring', cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
+      svgEl('circle', { class: 'root-dot' + (g.unknown ? ' root-dot--unknown' : ''), cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
     });
   }
 
@@ -469,7 +473,7 @@ const cite = $('[data-cite]');
 const accessed = $('[data-accessed]');
 if (accessed) accessed.textContent = new Date().toLocaleDateString(hkT('en-GB', 'tr-TR'), { day: 'numeric', month: 'long', year: 'numeric' });
 if (cite) cite.addEventListener('click', async () => {
-  toast(await copy($('#citeText').textContent.trim().replace(/\s+/g, ' ')) ? hkT('Citation copied', 'Kaynakça kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
+  toast(await copy($('#citeText').textContent.trim().replace(/\s+/g, ' ')) ? hkT('Citation copied', 'Künye kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
 });
 
 /* ---- 9. Başlangıç ---- */

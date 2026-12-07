@@ -26,7 +26,7 @@ Site statik: bu klasörün içeriğini olduğu gibi yayınla (eski dosyaların h
 - **Ana sayfa:** Arkada çok soluk, kıtaları gösteren bir dünya haritası (Natural Earth verisi, siteye gömülü). Üst menüye "Home / Ana sayfa" eklendi (telefonda ev simgesi).
 - **Outis bulmacası:** Siteye beş Yunan harfi saklandı (μ ῆ τ ι ς = μῆτις, "kurnazlık"). Bulunan harfler Outis sayfasında diziliyor; beşi bulununca "Mağaradan çık" düğmesi açılıyor ve gizli sayfaya (`/outis/metis/`) gidiyor. Gizli sayfa arama motorlarına kapalı, site haritasında yok.
   - Yerleri (çözüm, kimseye söyleme): μ ana sayfada haritada İthaka'nın üstünde; ῆ arşiv açıklamasının sonunda; τ sayılar sayfasında kulenin sağ üstünde; ι zamirler sayfasında aynı yerde; ς Türk dilleri sayfasında dikili taşın sağ altında.
-- **RSS:** `/feed.xml` ve `/tr/feed.xml`. RSS, okuyucuların bir RSS uygulamasıyla (Feedly, Inoreader, Thunderbird vb.) siteye abone olmasını sağlar; yeni yazı eklenince uygulama haber verir. Alt bilgide RSS bağlantısı var. Yeni yazı eklerken `build_site.py` içindeki `entries()` listesine bir satır eklemen yeterli; arşiv, ana sayfa ve RSS oradan üretiliyor.
+- **Yeni yazı:** `build_site.py` içindeki `entries()` listesine bir satır ekle; arşiv ve ana sayfa oradan üretiliyor. (RSS kaldırıldı.)
 - **Türk dilleri sayfası:** `/turkic/`. Senin tablolarından: 1–1000 sayı tablosu (Türkçe, Çuvaşça, Erken Türkçe, anlam ayrıştırma, ek, karşılaştırma), ses değişimleri, sayı sayı hece ayrıştırması ve uygulanan değişimler, zamir tablosu, ve dipnot: Türk–Ural (ortak yapı listesi + sayı ve zamir karşılaştırması) ile Bask–Türk–Ural büyük tablosu.
 - **Analitik:** Artık tarayıcının "Do Not Track / GPC" ayarına bakılmıyor; herkes için varsayılan açık. Ziyaretçi Gizlilik ayarlarından kapatırsa kapalı kalıyor. Gizlilik metni buna göre güncellendi.
 
@@ -55,3 +55,10 @@ Site statik: bu klasörün içeriğini olduğu gibi yayınla (eski dosyaların h
 
 ## Düzenleme
 Veriyi `hickimse-kaynak.zip` içindeki `nostratic_data.py` ve `turkic_data.py` dosyalarında değiştirip `python3 build_site.py` çalıştır. Kökler, yapraklar, aile dışı bağlantılar ('fam'), yolaklar ve 8/9 örnekleri hepsi o dosyada.
+
+## Tur 8 (Aralık 2026)
+- **Kimlik:** “filoloğun saha atlası”. Arka plan: yavaş kayan eş yükselti (topografya) çizgileri (`assets/img/contours.svg`, CSS maskesi; imleçle hafif paralaks). Yazı tipleri: Alegreya (serif) + Alegreya Sans. Renk: taş kâğıt + kırmızı mürekkep (rubrik).
+- **Menü:** “Outis” yerine “Who are we? / Biz kimiz?”.
+- **Ağaç gösterimi:** kesikli çizgi + aile adının önünde `?` = kökle bağı belirsiz. Kesikli çerçeveli `?` kök = bilinmeyen ya da bağımsız köken (yolak kutusu yok).
+- **Veri (`nostratic_data.py`):** aileye `'u': True` belirsiz bağ; köke `'unknown': True` bilinmeyen kök. Zamir ağaçları `PRONOUN_TREES` içinde (karşılaştırma tablosu düz `PRONOUNS`'u kullanır). Kim/ne tek bölüm (`q`): k/q/h sesleri *kʷi, m/n sesleri *ma altında; Yakutça tuoχ ikisine de uymadığı için dışarıda.
+- **Yolak anahtarları:** ikinci kök `+b` (`1b`, `1sgb`, `qb`).

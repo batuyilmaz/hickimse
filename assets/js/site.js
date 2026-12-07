@@ -121,75 +121,23 @@ $$('[data-top]').forEach(b => b.addEventListener('click', () => {
 }));
 
 /* ==========================================================================
-   Arka plan: küreler, nokta ızgarası, ağ ve imleç ışığı
+   Arka plan: eş-yükselti çizgileri (dil haritası gibi), iki katman, çok yavaş kayar
    ========================================================================== */
 const amb = document.createElement('div');
 amb.className = 'ambient';
 amb.setAttribute('aria-hidden', 'true');
-amb.innerHTML = '<div class="orb orb--a"></div><div class="orb orb--b"></div><div class="orb orb--c"></div><div class="dots"></div><canvas class="net"></canvas>';
+amb.innerHTML = '<div class="contours contours--a"></div><div class="contours contours--b"></div>';
 document.body.prepend(amb);
 
-const ptr = { x: innerWidth / 2, y: innerHeight * .4, on: false, dirty: false };
-const setPtr = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = e.pointerType === 'mouse' || e.pointerType === 'pen' || e.type === 'pointerdown'; ptr.dirty = true; };
+const ptr = { x: innerWidth / 2, y: innerHeight * .4, on: false };
+const setPtr = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = e.pointerType === 'mouse' || e.pointerType === 'pen' || e.type === 'pointerdown'; };
 addEventListener('pointermove', setPtr, { passive: true });
 addEventListener('pointerdown', setPtr, { passive: true });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; }, { passive: true });
 root.addEventListener('mouseleave', () => { ptr.on = false; });
 
-const cv = $('.net', amb), ctx = cv.getContext('2d');
-let W = 0, H = 0, nodes = [], palette = ['#2a78d6', '#6250d6', '#1baf7a'];
-const calm = root.hasAttribute('data-calm');
-function readPalette() {
-  const cs = getComputedStyle(root);
-  palette = ['--net-a', '--net-b', '--net-c'].map(v => cs.getPropertyValue(v).trim() || '#888');
-}
-function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const n = (W < 600 ? 20 : 42) * (calm ? .7 : 1) | 0;
-  if (nodes.length !== n) {
-    nodes = Array.from({ length: n }, (_, i) => ({
-      x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - .5) * .42, vy: (Math.random() - .5) * .42,
-      r: 1.4 + (i % 3) * .55, c: i % 3
-    }));
-  }
-  if (reduce) drawNet(false);
-}
-function drawNet(step = true) {
-  ctx.clearRect(0, 0, W, H);
-  const max = W < 600 ? 110 : 150;
-  ctx.lineWidth = .9;
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    if (step) {
-      n.vx *= .99; n.vy *= .99;
-      if (Math.hypot(n.vx, n.vy) < .16) { n.vx += (Math.random() - .5) * .07; n.vy += (Math.random() - .5) * .07; }
-      n.x += n.vx; n.y += n.vy;
-      if (n.x < 0 || n.x > W) { n.vx *= -1; n.x = Math.max(0, Math.min(W, n.x)); }
-      if (n.y < 0 || n.y > H) { n.vy *= -1; n.y = Math.max(0, Math.min(H, n.y)); }
-    }
-    ctx.fillStyle = ctx.strokeStyle = palette[n.c];
-    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 6.283); ctx.fill();
-    for (let j = i + 1; j < nodes.length; j++) {
-      const m = nodes[j], d = Math.hypot(n.x - m.x, n.y - m.y);
-      if (d < max) {
-        ctx.globalAlpha = (1 - d / max) * .5;
-        ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y); ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-}
-readPalette();
-resize();
-addEventListener('resize', resize, { passive: true });
-window.addEventListener('hk:theme', () => { readPalette(); if (reduce) drawNet(false); });
-
 const kineticHooks = [];
-const dots = $('.dots', amb), par = { x: 0, y: 0 };
+const topo = $('.contours--b', amb), par = { x: 0, y: 0 };
 // Kaydırma ilerlemesi (0–1) yumuşatılır ve CSS'e --sp olarak verilir: arka plan sayfayla birlikte değişir
 let spT = 0, spV = 0, spLast = -1;
 const readSp = () => { const m = document.documentElement.scrollHeight - innerHeight; spT = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0; };
@@ -201,16 +149,14 @@ readSp();
     spV += (spT - spV) * .08;
     if (Math.abs(spV - spLast) > .0004) { spLast = spV; root.style.setProperty('--sp', spV.toFixed(4)); }
   }
-  // Çok hafif: nokta ızgarası imlece doğru birkaç piksel kayar (göze batmaz, dokunmatikte yok)
+  // Üst eş-yükselti katmanı imlece göre birkaç piksel kayar (derinlik hissi; dokunmatikte yok)
   if (!reduce && ptr.on) {
-    par.x += ((ptr.x / innerWidth - .5) - par.x) * .04;
-    par.y += ((ptr.y / innerHeight - .5) - par.y) * .04;
-    dots.style.transform = 'translate3d(' + (par.x * -10).toFixed(2) + 'px,' + (par.y * -10).toFixed(2) + 'px,0)';
+    par.x += ((ptr.x / innerWidth - .5) - par.x) * .03;
+    par.y += ((ptr.y / innerHeight - .5) - par.y) * .03;
+    topo.style.setProperty('--px', (par.x * -14).toFixed(2) + 'px');
+    topo.style.setProperty('--py', (par.y * -14).toFixed(2) + 'px');
   }
-  if (!reduce) {
-    if (!document.hidden && !root.classList.contains('lite')) drawNet(true);
-    kineticHooks.forEach(f => f());
-  }
+  if (!reduce) kineticHooks.forEach(f => f());
   requestAnimationFrame(frame);
 })();
 
@@ -232,8 +178,8 @@ if (root.hasAttribute('data-fragments') && !reduce && root.dataset.fragments !==
   wrap.setAttribute('aria-hidden', 'true');
   document.body.prepend(wrap);
   const SETS = { odyssey: ['Οὖτις • nobody', 'Πολύφημος', 'οἶνοψ πόντος', 'hiç kimse', 'νόστος • return', 'μῆτις • cunning', 'nemo', 'Ὀδυσσεύς', 'Κύκλωψ', 'Ἰθάκη'] };
-  const FRAGS = SETS[root.dataset.fragments] || ['*hoikʷ • 1', '*kekʷ • 2', 'Οὖτις • nobody', '*kwed • 3', '*thtp • 4', 'nemo • nobody', '*penh • 5', '𐰇𐰔 • öz',
-    '*hetp • 6', 'hiç kimse • nobody', '*sept • 7', '*ter • 10'];
+  const FRAGS = SETS[root.dataset.fragments] || ['*hoikʷ • 1', '*kekʷ • 2', 'Οὖτις • nobody', '*kwed • 3', '*kwatw • 4', 'nemo • nobody', '*penh • 5', '𐱅𐰇𐰼𐰜 • türük',
+    '*heth • 6', 'hiç kimse • nobody', '*sept • 7', '*mi • ben', '*te • sen'];
   let k = 0;
   setInterval(() => {
     if (document.hidden || root.classList.contains('lite')) return;
