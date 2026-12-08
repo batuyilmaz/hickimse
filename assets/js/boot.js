@@ -2,6 +2,11 @@
 (() => {
   const root = document.documentElement;
   const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  // GitHub Pages bulunamayan her adreste kökteki İngilizce 404'ü gösterir; /tr/ altındaysa Türkçesine geç.
+  if (root.dataset.page === '404' && root.lang === 'en' && /^\/tr(\/|$)/.test(location.pathname)) {
+    location.replace('/tr/404.html');
+    return;
+  }
   root.classList.add('js');
   // İki dil: sayfanın diline göre metin seçer
   window.hkT = (en, tr) => (root.lang === 'tr' ? tr : en);
