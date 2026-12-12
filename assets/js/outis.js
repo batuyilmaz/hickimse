@@ -175,7 +175,7 @@ function poke() {
   setTimeout(() => page.classList.remove('shake'), 650);
   hint.textContent = hkT('Nobody did it.', 'Hiç kimse yaptı.');
   hint.classList.add('show');
-  hk.toast('Οὖτίς με κτείνει δόλῳ οὐδὲ βίηφιν. “Nobody is killing me by guile or by force.”', 7000);
+  hk.toast(hkT('Οὖτίς με κτείνει δόλῳ οὐδὲ βίηφιν. “Nobody is killing me by guile or by force.”', 'Οὖτίς με κτείνει δόλῳ οὐδὲ βίηφιν. “Hiç kimse beni hileyle öldürüyor, zorla değil.”'), 7000);
 }
 eye.addEventListener('click', poke);
 eye.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } });

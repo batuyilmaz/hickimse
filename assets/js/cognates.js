@@ -124,7 +124,7 @@ function layoutWide(S, s) {
 /* ---- 4. Telefon yerleşimi: yukarıdan aşağı, girintili, kıvrımlı dallar ---- */
 const ROWM = 30, TX = 16, FX = 40, IND = 24;
 
-function layoutNarrow(S) {
+function layoutNarrow(S, rowM = ROWM) {
   const availW = Math.max(260, S.host.clientWidth);
   let y = 0;
   const leaves = [];
@@ -134,21 +134,22 @@ function layoutNarrow(S) {
     g.y = y + PILL_H / 2;
     y += PILL_H + 10;
     g.fams.forEach(f => {
-      f.y = y + ROWM / 2; y += ROWM;
+      f.y = y + rowM / 2; y += rowM;
       f.x = FX;
       if (!f.open) return;
       f.kids.forEach(k => {
         k.x = FX + IND;
-        k.y = y + ROWM / 2; y += ROWM;
+        k.y = y + rowM / 2; y += rowM;
         if (k.type === 'branch') {
           if (!k.open) return;
-          k.kids.forEach(l => { l.x = FX + IND * 2; l.y = y + ROWM / 2; y += ROWM; leaves.push(l); });
+          k.kids.forEach(l => { l.x = FX + IND * 2; l.y = y + rowM / 2; y += rowM; leaves.push(l); });
         } else leaves.push(k);
       });
     });
     g.endY = y;
   });
   S.H = y + 8;
+  S.rowM = rowM;
   S.btn = BTN;
   S.langX = leaves.length ? Math.max(...leaves.map(l => l.x + 12 + measure(l.form, 'form'))) + 14 : FX + IND * 2;
   const famRight = Math.max(...S.fams.map(f => FX + 12 + measure(f.label, 'fam-label') + (f.hasPath ? BTN + 4 : 0)));
@@ -165,20 +166,29 @@ function render(S, opts = {}) {
     s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, .62));
     if (s < .999) layoutWide(S, s);
   } else {
-    const a = layoutNarrow(S);
+    const a = layoutNarrow(S, ROWM);
     s = Math.max(Math.min(1, a.availW / S.W), .8);
+    let rowM = Math.max(ROWM, Math.ceil(32 / s));
+    layoutNarrow(S, rowM);
+    const sEff = Math.min(Math.round(S.W * s) / Math.round(S.W), Math.round(S.H * s) / Math.round(S.H));
+    if (rowM * sEff < 32) {
+      rowM = Math.ceil(32 / sEff);
+      layoutNarrow(S, rowM);
+    }
   }
   S.s = s;
   S.wide = wide;
 
   if (S.canvas) S.canvas.remove();
+  const vbW = Math.round(S.W), vbH = Math.round(S.H);
+  const wPx = Math.round(S.W * s), hPx = Math.round(S.H * s);
   const canvas = document.createElement('div');
   canvas.className = 'tree-canvas' + (wide ? '' : ' tree-canvas--narrow');
-  canvas.style.width = (S.W * s).toFixed(0) + 'px';
-  canvas.style.height = (S.H * s).toFixed(0) + 'px';
+  canvas.style.width = wPx + 'px';
+  canvas.style.height = hPx + 'px';
   S.host.appendChild(canvas);
   S.canvas = canvas;
-  const svg = svgEl('svg', { class: 'tree', viewBox: '0 0 ' + S.W.toFixed(0) + ' ' + S.H.toFixed(0), width: (S.W * s).toFixed(0), height: (S.H * s).toFixed(0), role: 'group', 'aria-label': S.title + hkT(': tree of forms by language family', ': dil ailelerine göre biçim ağacı') }, canvas);
+  const svg = svgEl('svg', { class: 'tree', viewBox: '0 0 ' + vbW + ' ' + vbH, width: wPx, height: hPx, role: 'group', 'aria-label': S.title + hkT(': tree of forms by language family', ': dil ailelerine göre biçim ağacı') }, canvas);
   S.svg = svg;
   const defs = svgEl('defs', {}, svg);
   const gL = svgEl('g', {}, svg);
@@ -217,10 +227,12 @@ function render(S, opts = {}) {
     nodes.push(g);
     return node;
   };
+  const hitFam = wide ? 28 : S.rowM;
+  const hitRow = wide ? 26 : S.rowM;
   const drawFam = (f, x, y, labelX) => {
     const labelW = measure(f.label, 'fam-label');
     const g = svgEl('g', { class: 'node node--fam' + (f.open ? '' : ' node--collapsed') + (f.unsure ? ' node--unsure' : ''), 'data-fam': f.idx, tabindex: 0, role: 'button', 'aria-expanded': String(f.open), 'aria-label': f.name + (f.unsure ? hkT(', uncertain link', ', bağı belirsiz') : '') + (f.open ? hkT(', expanded', ', açık') : hkT(', collapsed', ', kapalı')) }, gN);
-    svgEl('rect', { class: 'hit', x: x - 10, y: y - 14, width: labelX - x + 12 + labelW, height: 28, rx: 8 }, g);
+    svgEl('rect', { class: 'hit', x: x - 10, y: y - hitFam / 2, width: labelX - x + 12 + labelW, height: hitFam, rx: 8 }, g);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 5.5 }, g);
     const ft = svgEl('text', { class: 'fam-label', x: labelX, y, dy: '.35em' }, g);
     if (f.unsure) { svgEl('tspan', { class: 'unsure-q' }, ft).textContent = '? '; }
@@ -234,7 +246,7 @@ function render(S, opts = {}) {
   const drawBranch = (k, f, x, y) => {
     const bw = measure(k.name, 'branch-label');
     const bg = svgEl('g', { class: 'node node--branch' + (k.open ? '' : ' node--collapsed'), 'data-fam': f.idx, tabindex: 0, role: 'button', 'aria-expanded': String(k.open), 'aria-label': k.name + ' (' + f.name + ')' + (k.open ? hkT(', expanded', ', açık') : hkT(', collapsed', ', kapalı')) }, gN);
-    svgEl('rect', { class: 'hit', x: x - 10, y: y - 13, width: 24 + bw, height: 26, rx: 8 }, bg);
+    svgEl('rect', { class: 'hit', x: x - 10, y: y - hitRow / 2, width: 24 + bw, height: hitRow, rx: 8 }, bg);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 4.5 }, bg);
     svgEl('text', { class: 'branch-label', x: x + 13, y, dy: '.35em' }, bg).textContent = k.name;
     k.g = bg; k.lx = x + 13 + bw + 6;
@@ -243,7 +255,7 @@ function render(S, opts = {}) {
   };
   const drawLeaf = (l, x, y, langX) => {
     const g = svgEl('g', { class: 'node node--leaf' + (l.proto ? ' proto' : '') + (l.cross ? ' cross' : '') + (FIND && matches(l.lang) ? ' found' : ''), 'data-fam': l.idx, tabindex: 0, role: 'button', 'aria-label': l.form + ' ' + l.lang + hkT(' (copy form)', ' (biçimi kopyala)') }, gN);
-    svgEl('rect', { class: 'hit', x: x - 8, y: y - 13, width: langX - x + measure(l.lang, 'lang') + 18, height: 26, rx: 8 }, g);
+    svgEl('rect', { class: 'hit', x: x - 8, y: y - hitRow / 2, width: langX - x + measure(l.lang, 'lang') + 18, height: hitRow, rx: 8 }, g);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 3.6 }, g);
     svgEl('text', { class: 'form', x: x + 12, y, dy: '.35em' }, g).textContent = l.form;
     g.appendChild(document.createTextNode(' '));
@@ -384,6 +396,7 @@ const why = document.createElement('div');
 why.className = 'why';
 why.id = 'why';
 why.setAttribute('role', 'dialog');
+why.setAttribute('aria-modal', 'true');
 why.setAttribute('aria-labelledby', 'whyTitle');
 why.tabIndex = -1;
 why.hidden = true;
@@ -391,6 +404,8 @@ why.innerHTML = '<div class="why__head"><span class="why__dot" aria-hidden="true
   '<button type="button" class="why__x" aria-label="' + hkT('Close', 'Kapat') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
   '<p class="why__k">' + hkT('Possible sound path', 'Olası ses yolağı') + '</p><ol class="deriv"></ol>';
 document.body.appendChild(why);
+const whyX = $('.why__x', why);
+const whyFocusables = () => $$('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', why).filter(el => !el.hidden && el.getClientRects().length > 0);
 let whyFrom = null, whyY = 0;
 
 function openWhy(S, f, btn) {
@@ -426,20 +441,45 @@ function openWhy(S, f, btn) {
   btn.setAttribute('aria-expanded', 'true');
   whyFrom = btn;
   whyY = scrollY;
-  why.focus({ preventScroll: true });
+  whyX.focus({ preventScroll: true });
 }
 function closeWhy(silent) {
   if (why.hidden) return;
+  const b = whyFrom, hadFocus = why.contains(document.activeElement);
   why.classList.remove('open');
   why.hidden = true;
-  if (whyFrom) {
-    whyFrom.setAttribute('aria-expanded', 'false');
-    if (!silent && why.contains(document.activeElement)) whyFrom.focus({ preventScroll: true });
+  if (b) {
+    b.setAttribute('aria-expanded', 'false');
+    if (!silent && hadFocus) b.focus({ preventScroll: true });
   }
   whyFrom = null;
 }
-$('.why__x', why).addEventListener('click', () => { const b = whyFrom; closeWhy(); if (b) b.focus({ preventScroll: true }); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !why.hidden) { const b = whyFrom; closeWhy(); if (b) b.focus({ preventScroll: true }); } });
+whyX.addEventListener('click', () => { const b = whyFrom; closeWhy(true); if (b) b.focus({ preventScroll: true }); });
+document.addEventListener('keydown', e => {
+  if (why.hidden) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    const b = whyFrom;
+    closeWhy(true);
+    if (b) b.focus({ preventScroll: true });
+    return;
+  }
+  if (e.key === 'Tab') {
+    const f = whyFocusables();
+    if (!f.length) { e.preventDefault(); why.focus({ preventScroll: true }); return; }
+    const first = f[0], last = f[f.length - 1];
+    if (!why.contains(document.activeElement) || document.activeElement === why) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus({ preventScroll: true });
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  }
+});
 document.addEventListener('pointerdown', e => { if (!why.hidden && !why.contains(e.target) && !e.target.closest('.why-btn')) closeWhy(true); });
 addEventListener('scroll', () => { if (!why.hidden && !why.classList.contains('why--sheet') && Math.abs(scrollY - whyY) > 60) closeWhy(true); }, { passive: true });
 
@@ -474,7 +514,7 @@ $$('[data-bottom]').forEach(b => b.addEventListener('click', () => {
 
 /* ---- 7b. Dil bulucu: bir dili bütün ağaçlarda vurgula ---- */
 let FIND = '';
-const norm = x => x.toLocaleLowerCase(hkT('en', 'tr')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const norm = x => x.toLocaleLowerCase(hkT('en', 'tr')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0131/g, 'i').trim();
 const matches = lang => { const n = norm(lang); return FIND.length > 1 && (n === FIND || n.startsWith(FIND) || n.includes(' ' + FIND)); };
 function applyFind(S) {
   if (!S.svg) return;
@@ -533,17 +573,31 @@ if (chip) {
 const mx = $('.matrix');
 if (mx) {
   const colOn = i => $$('tr', mx).forEach(tr => { const c = tr.children[i]; $$('.col-on', tr).forEach(x => x !== c && x.classList.remove('col-on')); if (c && i > 0) c.classList.add('col-on'); });
+  const goCell = td => {
+    const tr = td.closest('tr');
+    if (tr && tr.dataset.lang && !tr.classList.contains('proto')) setFind(tr.dataset.lang, false);
+    const t = document.getElementById(td.dataset.go);
+    if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
+  $$('td[data-go]', mx).forEach(td => {
+    td.tabIndex = 0;
+    const form = td.textContent.trim();
+    if (form) td.setAttribute('aria-label', form + hkT(' – show in tree', ' – ağaçta göster'));
+  });
   mx.addEventListener('pointerover', e => { const c = e.target.closest('td,th'); if (c && c.parentElement) colOn([...c.parentElement.children].indexOf(c)); });
   mx.addEventListener('pointerleave', () => $$('.col-on', mx).forEach(x => x.classList.remove('col-on')));
   mx.addEventListener('click', e => {
     const b = e.target.closest('[data-find]');
     if (b) { setFind(b.dataset.find, true); return; }
     const td = e.target.closest('td[data-go]');
+    if (td) goCell(td);
+  });
+  mx.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const td = e.target.closest('td[data-go]');
     if (!td) return;
-    const tr = td.closest('tr');
-    if (tr.dataset.lang && !tr.classList.contains('proto')) setFind(tr.dataset.lang, false);
-    const t = document.getElementById(td.dataset.go);
-    if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    e.preventDefault();
+    goCell(td);
   });
 }
 

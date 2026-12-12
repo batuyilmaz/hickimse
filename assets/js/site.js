@@ -114,6 +114,15 @@ if (header) {
   addEventListener('resize', onScroll, { passive: true });
 }
 
+/* Dil değiştirirken mevcut #konum'u koru */
+$$('.nav__lang').forEach(a => {
+  const base = a.getAttribute('href') || '';
+  if (!base || base.includes('#')) return;
+  a.addEventListener('click', () => {
+    a.setAttribute('href', location.hash.length > 1 ? base + location.hash : base);
+  });
+});
+
 /* Başa dön */
 $$('[data-top]').forEach(b => b.addEventListener('click', () => {
   scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });

@@ -278,7 +278,7 @@ html[data-page="outis"] [data-theme-toggle]{display:none}
 /* ---- 10. Nostratic v2.0 (sayılar ve zamirler) ---- */
 /* Kaydırınca bir sonraki ağaca oturur: yalnızca yeterince geniş ve yüksek ekranlarda */
 @media (min-width:860px) and (min-height:620px){
-  html[data-page="cog"]{scroll-snap-type:y mandatory;scroll-padding-top:var(--header-h)}
+  html[data-page="cog"]{scroll-snap-type:y proximity;scroll-padding-top:var(--header-h)}
   html[data-page="cog"] .snap,html[data-page="cog"] .cog{scroll-snap-align:start}
   html[data-page="cog"] .site-footer{scroll-snap-align:end}
 }
@@ -1149,3 +1149,14 @@ html[data-page="cog"]{scroll-padding-top:calc(var(--header-h) + 4px)}
 @media (max-width:340px){.site-header__bar{gap:2px}.nav__link{padding:0 3px;font-size:.74rem}.nav{gap:0}}
 @media (max-width:859px){.numrail,.numrail__list{align-items:center}.numrail__grp{padding:2px}}
 @media (max-width:640px){.babel{width:min(230px,62vw)}}
+
+/* 17. Düzeltmeler (erişilebilirlik ve küçük hatalar) */
+.why-btn[data-fam="4"]:hover,.why-btn[data-fam="4"][aria-expanded="true"],
+.why-btn[data-fam="5"]:hover,.why-btn[data-fam="5"][aria-expanded="true"]{color:#152126}
+:root[data-theme="dark"],:root[data-page="outis"]{--f6:#22a522}
+:root[data-theme="dark"] .why-btn[data-fam="6"]:hover,:root[data-theme="dark"] .why-btn[data-fam="6"][aria-expanded="true"],
+:root[data-page="outis"] .why-btn[data-fam="6"]:hover,:root[data-page="outis"] .why-btn[data-fam="6"][aria-expanded="true"]{color:#152126}
+.tk-m--ok{color:#15803d}
+[data-fam="0"]{--c:var(--ink-3)}
+.fnref,.sn__ref,.fnback{position:relative}
+.fnref::after,.sn__ref::after,.fnback::after{content:'';position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:32px;min-height:32px;transform:translate(-50%,-50%)}

@@ -13,18 +13,26 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { A.valu
 if (A.value === B.value) { A.value = '4'; B.value = '3'; }
 
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function forms(f) {
-  if (!f) return '<span class="cmp__none">–</span>';
+const entries = x => (!x ? [] : Array.isArray(x) ? x : [x]);
+function oneForm(f) {
   const proto = f.f.filter(x => x[2]);
   const list = (proto.length ? proto : f.f.slice(0, 3));
   return list.map(x => '<span class="cmp__f"><b lang="und-fonipa">' + esc(x[1]) + '</b> <span>' + esc(x[0]) + '</span></span>').join('');
 }
+function forms(fs) {
+  if (!fs.length) return '<span class="cmp__none">–</span>';
+  if (fs.length === 1) return oneForm(fs[0]);
+  return fs.map((f, i) => '<div' + (i ? ' style="margin-top:4px;padding-top:4px;border-top:1px solid var(--line)"' : '') + '>' + oneForm(f) + '</div>').join('');
+}
 function status(d, fa, fb) {
-  if (!fa || !fb) return ['none', hkT('one missing', 'biri yok')];
-  if (fa.r !== fb.r) return ['diff', hkT('different roots', 'farklı kök')];
-  if (d.unk[fa.r]) return ['unk', hkT('same unknown root', 'aynı bilinmeyen kök')];
-  if (fa.u || fb.u) return ['unsure', hkT('same root, uncertain', 'aynı kök, belirsiz')];
-  return ['same', hkT('same root', 'aynı kök')];
+  if (!fa.length || !fb.length) return ['none', hkT('one missing', 'biri yok')];
+  const shared = [];
+  fa.forEach(ea => fb.forEach(eb => { if (ea.r === eb.r) shared.push([ea, eb]); }));
+  if (!shared.length) return ['diff', hkT('different roots', 'farklı kök')];
+  const known = shared.filter(([ea]) => !d.unk[ea.r]);
+  if (!known.length) return ['unk', hkT('same unknown root', 'aynı bilinmeyen kök')];
+  if (known.some(([ea, eb]) => !ea.u && !eb.u)) return ['same', hkT('same root', 'aynı kök')];
+  return ['unsure', hkT('same root, uncertain', 'aynı kök, belirsiz')];
 }
 function render() {
   const a = A.value, b = B.value;
@@ -33,11 +41,11 @@ function render() {
     '</th><th scope="col" data-fam="' + b + '">' + esc(famName(b)) + '</th><th scope="col">' + hkT('In the trees', 'Ağaçlarda') + '</th></tr>';
   let same = 0, both = 0, html = '';
   DATA.forEach(d => {
-    const fa = d.fams[a], fb = d.fams[b];
+    const fa = entries(d.fams[a]), fb = entries(d.fams[b]);
     const [cls, txt] = status(d, fa, fb);
-    if (fa && fb) both++;
+    if (fa.length && fb.length) both++;
     if (cls === 'same' || cls === 'unsure') same++;
-    const root = fa && fb && fa.r === fb.r ? d.roots[fa.r] : [fa && d.roots[fa.r], fb && d.roots[fb.r]].filter(Boolean).filter((x, i, s) => s.indexOf(x) === i).join(' / ');
+    const root = [...fa, ...fb].map(f => d.roots[f.r]).filter(Boolean).filter((x, i, s) => s.indexOf(x) === i).join(' / ');
     html += '<tr><th scope="row"><a href="' + d.href + '" title="' + esc(d.title) + '">' + esc(d.label) + '</a></th><td class="cmp__root" lang="und-fonipa">' + esc(root || '–') +
       '</td><td>' + forms(fa) + '</td><td>' + forms(fb) + '</td><td><span class="cmp__st cmp__st--' + cls + '">' + txt + '</span></td></tr>';
   });
