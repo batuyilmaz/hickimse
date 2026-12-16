@@ -7,6 +7,7 @@ const $ = (s, c = document) => c.querySelector(s);
 const hk = window.hk || { toast() {}, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches };
 const reduce = hk.reduce;
 const page = $('.outis');
+const scene = $('.outis__scene');
 const eye = $('#eye');
 const hint = $('#outisHint');
 const intro = $('#outisIntro');
@@ -88,31 +89,56 @@ addEventListener('keydown', wake);
 /* ==========================================================================
    Açılış sahnesi
    ========================================================================== */
-let skipped = false;
-const naps = [];
+let skipped = false, playRun = 0, naps = [];
+let eyeOpenT = 0, hintShowT = 0, hintHideT = 0;
 const nap = ms => new Promise(r => { const t = setTimeout(r, ms); naps.push(() => { clearTimeout(t); r(); }); });
+function clearSceneTimers() {
+  clearTimeout(eyeOpenT);
+  clearTimeout(hintShowT);
+  clearTimeout(hintHideT);
+  clearTimeout(idleTimer);
+  naps.forEach(f => f());
+  naps = [];
+}
 
 function reveal(fast) {
+  clearTimeout(eyeOpenT);
+  clearTimeout(hintShowT);
+  clearTimeout(hintHideT);
+  const refocus = document.activeElement === skip;
   intro.hidden = true;
   skip.hidden = true;
+  if (scene) scene.inert = false;
+  if (refocus) replay.focus({ preventScroll: true });
   page.classList.remove('is-intro');
   page.classList.add('is-reveal');
-  if (!fast && !reduce) {
+  eye.classList.remove('eye--open');
+  if (!fast && !reduce && !state.poked) {
+    void eye.offsetWidth;
     eye.classList.add('eye--open');
-    setTimeout(() => eye.classList.remove('eye--open'), 1500);
+    eyeOpenT = setTimeout(() => eye.classList.remove('eye--open'), 1500);
   }
   page.querySelectorAll('.outis__scene>*:not(.eye)').forEach((el, i) => el.style.setProperty('--d', i));
   markSeen();
   wake();
-  setTimeout(() => hint.classList.add('show'), fast ? 4000 : 9000);
-  setTimeout(() => hint.classList.remove('show'), fast ? 11000 : 17000);
+  if (!state.poked) {
+    hint.classList.remove('show');
+    hintShowT = setTimeout(() => hint.classList.add('show'), fast ? 4000 : 9000);
+    hintHideT = setTimeout(() => hint.classList.remove('show'), fast ? 11000 : 17000);
+  }
 }
 
 async function play() {
+  const run = ++playRun;
+  clearSceneTimers();
+  skipped = false;
   intro.hidden = false;
   skip.hidden = false;
+  if (scene) scene.inert = true;
   page.classList.add('is-intro');
   page.classList.remove('is-reveal');
+  eye.classList.remove('eye--open');
+  if (!state.poked) hint.classList.remove('show');
   intro.textContent = '';
   const spark = document.createElement('span');
   spark.className = 'spark';
@@ -122,17 +148,19 @@ async function play() {
     ['il il--big', '“Οὖτις.”'],
     ['il il--big', hkT('“Nobody.”', '“Hiç kimse.”')]
   ];
-  await nap(1500);
+  await nap(900);
   for (const [cls, text] of lines) {
-    if (skipped) break;
+    if (skipped || run !== playRun) break;
     const el = document.createElement('p');
     el.className = cls + ' on';
     el.textContent = text;
     if (text.includes('Οὖτις')) el.lang = 'grc';
     intro.appendChild(el);
-    await nap(2300);
+    await nap(1360);
     el.remove();
   }
+  if (run !== playRun) return;
+  naps = [];
   reveal(false);
 }
 
@@ -140,15 +168,18 @@ function doSkip() {
   if (skipped) return;
   skipped = true;
   naps.forEach(f => f());
+  naps = [];
 }
 skip.addEventListener('click', doSkip);
 addEventListener('keydown', e => { if (!intro.hidden && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); doSkip(); } });
 
 replay.addEventListener('click', () => {
   try { sessionStorage.removeItem(KEY); } catch (e) { /* özel mod vb. */ }
-  location.reload();
+  play();
+  skip.focus({ preventScroll: true });
 });
 
+if (reduce) replay.hidden = true; // azaltılmış harekette giriş sahnesi yok
 if (reduce || seen()) reveal(true); else play();
 
 /* ==========================================================================

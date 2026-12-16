@@ -17,7 +17,6 @@ const svgEl = (tag, attrs, parent) => {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mid = (a, b) => (a + b) / 2;
-let uid = 0;
 
 let DATA = [];
 try { DATA = JSON.parse($('#cogData').textContent); } catch (e) { return; }
@@ -60,7 +59,7 @@ const leavesOf = S => S.fams.flatMap(f => f.kids.flatMap(k => (k.type === 'branc
 const PILL_PAD = 14, PILL_H = 36;
 
 /* ---- 3. Geniş ekran yerleşimi: soldan sağa, ekrana sığar, yatayda genişler ---- */
-const PADX = 14, PADY = 18, GAP = 14, GGAP = 40, MINLINK = 34, BTN = 30;
+const PADL = 2, PADX = 14, PADY = 18, GAP = 14, GGAP = 40, MINLINK = 34, BTN = 30;
 
 function rowsOf(S) {
   let r = 0;
@@ -76,7 +75,7 @@ function layoutWide(S, s) {
   const headH = S.sec ? $('.cog__head', S.sec).offsetHeight : 80;
   const availH = innerHeight - headerH() - headH - 150;
   const ng = S.groups.length, nf = S.fams.length;
-  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 17, 38);
+  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 20, 38);
 
   let y = PADY;
   S.groups.forEach((g, gi) => {
@@ -109,12 +108,12 @@ function layoutWide(S, s) {
   S.langW = Math.max(...leaves.map(l => measure(l.lang, 'lang')));
 
   const links = hasBranch ? 3 : 2;
-  const fixed = PADX + S.rootW + 14 + S.famW + 6 + (hasBranch ? 14 + S.brW + 6 : 0) + 14 + S.formW + 18 + S.langW + PADX;
+  const fixed = PADL + S.rootW + 14 + S.famW + 6 + (hasBranch ? 14 + S.brW + 6 : 0) + 14 + S.formW + 18 + S.langW + PADX;
   const natural = fixed + links * MINLINK;
   const target = availW / (s || 1);
   const link = MINLINK + (target > natural ? Math.min(190, (target - natural) / links) : 0);
-  S.x0 = PADX;
-  S.x1 = PADX + S.rootW + link;
+  S.x0 = PADL;
+  S.x1 = PADL + S.rootW + link;
   S.x2 = S.x1 + 14 + S.famW + 6 + link;
   S.x3 = hasBranch ? S.x2 + 14 + S.brW + 6 + link : S.x2;
   S.W = S.x3 + 14 + S.formW + 18 + S.langW + PADX;
@@ -163,7 +162,7 @@ function render(S, opts = {}) {
   let s;
   if (wide) {
     const a = layoutWide(S, 1);
-    s = Math.min(1, a.availW / S.W, Math.max(a.availH / S.H, .62));
+    s = Math.max(.85, Math.min(1, a.availW / S.W, a.availH / S.H));
     if (s < .999) layoutWide(S, s);
   } else {
     const a = layoutNarrow(S, ROWM);
@@ -188,19 +187,22 @@ function render(S, opts = {}) {
   canvas.style.height = hPx + 'px';
   S.host.appendChild(canvas);
   S.canvas = canvas;
+  if (S.sec) S.sec.classList.toggle('cog--tall', wide && S.sec.offsetHeight > innerHeight - headerH() + 4);
+  if (wPx > S.host.clientWidth + 2) {
+    S.host.setAttribute('tabindex', '0');
+    S.host.setAttribute('role', 'region');
+    S.host.setAttribute('aria-label', S.title + hkT(', scrollable tree', ', kaydırılabilir ağaç'));
+  } else {
+    S.host.removeAttribute('tabindex');
+    S.host.removeAttribute('role');
+    S.host.removeAttribute('aria-label');
+  }
   const svg = svgEl('svg', { class: 'tree', viewBox: '0 0 ' + vbW + ' ' + vbH, width: wPx, height: hPx, role: 'group', 'aria-label': S.title + hkT(': tree of forms by language family', ': dil ailelerine göre biçim ağacı') }, canvas);
   S.svg = svg;
-  const defs = svgEl('defs', {}, svg);
   const gL = svgEl('g', {}, svg);
   const gN = svgEl('g', {}, svg);
   const links = [], nodes = [];
   S.links = links; S.nodes = nodes;
-
-  /* Kök kapsülündeki parıltı */
-  const shine = 'shine' + (++uid);
-  const lg = svgEl('linearGradient', { id: shine, x1: '0', x2: '1', y1: '0', y2: '0' }, defs);
-  [[0, 'var(--ink)'], [.42, 'var(--ink)'], [.5, 'var(--accent)'], [.58, 'var(--ink)'], [1, 'var(--ink)']].forEach(([o, c]) => svgEl('stop', { offset: o, style: 'stop-color:' + c }, lg));
-  if (!reduce) svgEl('animateTransform', { attributeName: 'gradientTransform', type: 'translate', values: '-1.2 0;1.2 0;1.2 0', keyTimes: '0;.45;1', dur: '6s', repeatCount: 'indefinite' }, lg);
 
   const addLink = (d, idx, from, to, unsure) => {
     const p = svgEl('path', { class: 'link', d }, gL);
@@ -221,7 +223,6 @@ function render(S, opts = {}) {
     if (g.unknown) node.setAttribute('aria-label', hkT('Unknown or independent root', 'Bilinmeyen ya da bağımsız kök'));
     svgEl('rect', { class: 'root-pill', x: px, y: py - PILL_H / 2, width: g.pw, height: PILL_H, rx: PILL_H / 2 }, node);
     const t = svgEl('text', { class: 'recon', x: px + g.pw / 2, y: py, dy: '.35em', 'text-anchor': 'middle' }, node);
-    if (!reduce && !g.unknown) t.setAttribute('fill', 'url(#' + shine + ')');
     t.textContent = g.recon;
     g.g = node;
     nodes.push(g);
@@ -288,7 +289,6 @@ function render(S, opts = {}) {
         });
       });
       // kök noktası: dalların birleştiği yer
-      if (!g.unknown) svgEl('circle', { class: 'root-ring', cx: rx, cy: g.y, r: 5 }, g.g);
       svgEl('circle', { class: 'root-dot' + (g.unknown ? ' root-dot--unknown' : ''), cx: rx, cy: g.y, r: 5 }, g.g);
     });
   } else {
@@ -316,7 +316,6 @@ function render(S, opts = {}) {
           } else drawLeaf(k, k.x, k.y, S.langX);
         });
       });
-      if (!g.unknown) svgEl('circle', { class: 'root-ring', cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
       svgEl('circle', { class: 'root-dot' + (g.unknown ? ' root-dot--unknown' : ''), cx: TX, cy: g.y + PILL_H / 2, r: 4.5 }, g.g);
     });
   }
@@ -368,17 +367,11 @@ function animateIn(S) {
   if (S.animated || !S.canvas) return;
   S.animated = true;
   if (!S.canvas.classList.contains('pre')) return;
-  const depth = n => (n.type === 'root' ? 0 : n.type === 'fam' ? 1 : n.type === 'branch' ? 2 : 3);
-  S.links.forEach((l, i) => {
+  S.links.forEach(l => {
     l.p.style.setProperty('--len', l.p.getTotalLength().toFixed(1));
-    l.p.style.setProperty('--d', ((depth(l.to) - 1) * .24 + (i % 9) * .02 + .2).toFixed(2) + 's');
+    l.p.style.setProperty('--d', '0s');
     l.p.classList.add('draw');
   });
-  S.nodes.forEach((n, i) => {
-    n.g.style.setProperty('--d', (depth(n) * .24 + (i % 9) * .02).toFixed(2) + 's');
-    n.g.classList.add('enter');
-  });
-  $$('.why-btn', S.canvas).forEach((b, i) => b.style.setProperty('--d', (.6 + i * .05).toFixed(2) + 's'));
   S.canvas.classList.remove('pre');
   S.canvas.classList.add('in');
 }
@@ -402,11 +395,198 @@ why.tabIndex = -1;
 why.hidden = true;
 why.innerHTML = '<div class="why__head"><span class="why__dot" aria-hidden="true"></span><h3 class="why__title" id="whyTitle"></h3>' +
   '<button type="button" class="why__x" aria-label="' + hkT('Close', 'Kapat') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-  '<p class="why__k">' + hkT('Possible sound path', 'Olası ses yolağı') + '</p><ol class="deriv"></ol>';
+  '<section class="why__player" hidden aria-label="' + hkT('Sound path player', 'Ses yolağı oynatıcısı') + '">' +
+  '<div class="why__form-wrap"><span class="why__form" lang="und-fonipa" aria-hidden="true"></span></div>' +
+  '<div class="why__controls">' +
+  '<button type="button" class="why__control" data-why-prev aria-label="' + hkT('Previous step', 'Önceki adım') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>' +
+  '<button type="button" class="why__control why__play" data-why-play aria-label="' + hkT('Play sound path', 'Ses yolağını oynat') + '" aria-pressed="false"><svg class="why__icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><svg class="why__icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>' +
+  '<button type="button" class="why__control" data-why-next aria-label="' + hkT('Next step', 'Sonraki adım') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>' +
+  '<span class="why__change" lang="und-fonipa"></span></div></section>' +
+  '<p class="why__k">' + hkT('Possible sound path', 'Olası ses yolağı') + '</p><ol class="deriv"></ol>' +
+  '<span class="sr-only why__live" role="status" aria-live="polite" aria-atomic="true"></span>';
 document.body.appendChild(why);
 const whyX = $('.why__x', why);
+const whyPlayer = $('.why__player', why);
+const whyForm = $('.why__form', why);
+const whyPrev = $('[data-why-prev]', why);
+const whyPlay = $('[data-why-play]', why);
+const whyNext = $('[data-why-next]', why);
+const whyChange = $('.why__change', why);
+const whyLive = $('.why__live', why);
 const whyFocusables = () => $$('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', why).filter(el => !el.hidden && el.getClientRects().length > 0);
 let whyFrom = null, whyY = 0;
+let playerPath = [], playerStep = 0, playerNodes = [], playerFormText = '', playerPlaying = false;
+let playerTimer = null, morphTimer = null, morphFrame = 0, liveFrame = 0;
+
+const soundSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+function soundClusters(text) {
+  const raw = soundSegmenter
+    ? [...soundSegmenter.segment(text)].map(x => x.segment)
+    : Array.from(text).reduce((out, ch) => {
+      if (/^\p{M}$/u.test(ch) && out.length) out[out.length - 1] += ch;
+      else out.push(ch);
+      return out;
+    }, []);
+  return raw.reduce((out, cluster) => {
+    const first = Array.from(cluster)[0] || '';
+    if (/^\p{Lm}$/u.test(first) && out.length) out[out.length - 1] += cluster;
+    else out.push(cluster);
+    return out;
+  }, []);
+}
+function soundMatches(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
+    dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const pairs = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { pairs.push([i++, j++]); }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+function clearMorph() {
+  if (morphTimer !== null) clearTimeout(morphTimer);
+  if (morphFrame) cancelAnimationFrame(morphFrame);
+  morphTimer = null;
+  morphFrame = 0;
+  $$('.why__sound--out', why).forEach(n => n.remove());
+  playerNodes.forEach(n => {
+    n.classList.remove('why__sound--new');
+    n.style.transition = '';
+    n.style.transform = '';
+    n.style.opacity = '';
+  });
+}
+function fitSoundLine(nodes) {
+  let size = 32;
+  whyForm.style.fontSize = size + 'px';
+  const width = () => nodes.reduce((sum, n) => sum + n.getBoundingClientRect().width, 0);
+  while (size > 12 && width() > whyForm.clientWidth) {
+    size -= 1;
+    whyForm.style.fontSize = size + 'px';
+  }
+}
+function drawSound(form, animate) {
+  clearMorph();
+  const oldClusters = soundClusters(playerFormText);
+  const nextClusters = soundClusters(form);
+  const oldNodes = playerNodes.slice();
+  const canMatch = animate && oldNodes.length === oldClusters.length && oldClusters.length > 0;
+  const canMove = canMatch && !reduce;
+  const pairs = canMatch ? soundMatches(oldClusters, nextClusters) : [];
+  const byNext = new Map(pairs.map(([oldIndex, nextIndex]) => [nextIndex, oldIndex]));
+  const kept = new Set(pairs.map(([oldIndex]) => oldIndex));
+  const oldRects = new Map();
+  if (canMove) pairs.forEach(([oldIndex]) => oldRects.set(oldIndex, oldNodes[oldIndex].getBoundingClientRect()));
+  const formRect = whyForm.getBoundingClientRect();
+  const nextNodes = nextClusters.map((cluster, index) => {
+    const oldIndex = byNext.get(index);
+    const n = oldIndex === undefined ? document.createElement('span') : oldNodes[oldIndex];
+    n.className = 'why__sound' + (oldIndex === undefined && animate && playerFormText ? ' why__sound--new' : '');
+    n.textContent = cluster;
+    return n;
+  });
+  const leaving = [];
+  if (canMove) oldNodes.forEach((n, index) => {
+    if (kept.has(index)) return;
+    const r = n.getBoundingClientRect();
+    const ghost = document.createElement('span');
+    ghost.className = 'why__sound why__sound--out';
+    ghost.textContent = oldClusters[index];
+    ghost.style.left = (r.left - formRect.left) + 'px';
+    ghost.style.top = (r.top - formRect.top) + 'px';
+    leaving.push(ghost);
+  });
+  whyForm.replaceChildren(...nextNodes, ...leaving);
+  playerNodes = nextNodes;
+  playerFormText = form;
+  fitSoundLine(nextNodes);
+  if (!canMove) return;
+  const slides = [];
+  pairs.forEach(([oldIndex, nextIndex]) => {
+    const n = nextNodes[nextIndex], from = oldRects.get(oldIndex), to = n.getBoundingClientRect();
+    const dx = from.left - to.left;
+    if (Math.abs(dx) > .5) {
+      n.style.transition = 'none';
+      n.style.transform = 'translateX(' + dx + 'px)';
+      slides.push(n);
+    }
+  });
+  const enters = nextNodes.filter(n => n.classList.contains('why__sound--new'));
+  enters.forEach(n => { n.style.transition = 'none'; n.style.opacity = '0'; });
+  leaving.forEach(n => { n.style.transition = 'none'; n.style.opacity = '1'; });
+  void whyForm.offsetWidth;
+  morphFrame = requestAnimationFrame(() => {
+    morphFrame = 0;
+    slides.forEach(n => { n.style.transition = 'transform 300ms ease'; n.style.transform = ''; });
+    enters.forEach(n => { n.style.transition = 'opacity 300ms ease'; n.style.opacity = '1'; });
+    leaving.forEach(n => { n.style.transition = 'opacity 300ms ease'; n.style.opacity = '0'; });
+  });
+  morphTimer = setTimeout(clearMorph, 320);
+}
+function syncPlayer() {
+  const last = playerPath.length - 1;
+  whyPrev.disabled = playerStep <= 0;
+  whyNext.disabled = playerStep >= last;
+  whyPlay.disabled = last < 1;
+  whyPlay.dataset.playing = String(playerPlaying);
+  whyPlay.setAttribute('aria-pressed', String(playerPlaying));
+  whyPlay.setAttribute('aria-label', playerPlaying
+    ? hkT('Pause sound path', 'Ses yolağını duraklat')
+    : playerStep >= last ? hkT('Play again', 'Yeniden oynat') : hkT('Play sound path', 'Ses yolağını oynat'));
+  $$('.deriv__f[data-step]', why).forEach(n => {
+    if (Number(n.dataset.step) === playerStep) n.setAttribute('aria-current', 'step');
+    else n.removeAttribute('aria-current');
+  });
+}
+function announcePlayer(form, change) {
+  if (liveFrame) cancelAnimationFrame(liveFrame);
+  whyLive.textContent = '';
+  liveFrame = requestAnimationFrame(() => {
+    liveFrame = 0;
+    if (!why.hidden) whyLive.textContent = change ? form + ', ' + change : form;
+  });
+}
+function showPlayerStep(index, announce, animate) {
+  if (!playerPath.length) return;
+  playerStep = clamp(index, 0, playerPath.length - 1);
+  const [form, change] = playerPath[playerStep];
+  drawSound(form, animate);
+  whyChange.textContent = change || (playerStep === 0 ? hkT('Root', 'Kök') : '');
+  syncPlayer();
+  if (announce) announcePlayer(form, whyChange.textContent);
+}
+function stopPlayer() {
+  if (playerTimer !== null) clearTimeout(playerTimer);
+  playerTimer = null;
+  playerPlaying = false;
+  syncPlayer();
+}
+function schedulePlayerStep() {
+  playerTimer = setTimeout(() => {
+    playerTimer = null;
+    if (!playerPlaying || why.hidden) { stopPlayer(); return; }
+    if (playerStep >= playerPath.length - 1) { stopPlayer(); return; }
+    showPlayerStep(playerStep + 1, false, true);
+    if (playerStep >= playerPath.length - 1) stopPlayer();
+    else schedulePlayerStep();
+  }, 1100);
+}
+function togglePlayer() {
+  if (playerPlaying) { stopPlayer(); return; }
+  if (playerPath.length < 2) return;
+  if (playerStep >= playerPath.length - 1) showPlayerStep(0, true, true);
+  playerPlaying = true;
+  syncPlayer();
+  schedulePlayerStep();
+}
+whyPrev.addEventListener('click', () => { stopPlayer(); showPlayerStep(playerStep - 1, true, true); });
+whyNext.addEventListener('click', () => { stopPlayer(); showPlayerStep(playerStep + 1, true, true); });
+whyPlay.addEventListener('click', togglePlayer);
 
 function openWhy(S, f, btn) {
   if (whyFrom === btn && !why.hidden) { closeWhy(); return; }
@@ -415,17 +595,34 @@ function openWhy(S, f, btn) {
   $('.why__title', why).textContent = f.name;
   const ol = $('.deriv', why);
   ol.textContent = '';
+  const hasPath = Array.isArray(f.path) && f.path.length > 0;
+  playerPath = hasPath ? f.path.map(r => [String(r[0] || ''), String(r[1] || '')]) : [];
+  playerStep = 0;
+  playerNodes = [];
+  playerFormText = '';
+  playerPlaying = false;
+  whyPlayer.hidden = !hasPath;
+  whyLive.textContent = '';
   const row = (form, change, cls) => {
     const li = document.createElement('li');
     if (cls) li.className = cls;
-    const a = document.createElement('span'); a.className = 'deriv__f'; a.lang = 'und-fonipa'; a.textContent = form;
+    const step = hasPath ? Array.from(ol.children).length : null;
+    const a = document.createElement(step === null ? 'span' : 'button');
+    a.className = 'deriv__f'; a.lang = 'und-fonipa'; a.textContent = form;
+    if (step !== null) {
+      a.type = 'button';
+      a.dataset.step = String(step);
+      a.addEventListener('click', () => { stopPlayer(); showPlayerStep(step, true, true); });
+    }
     li.appendChild(a);
     if (change) { const b = document.createElement('span'); b.className = 'deriv__c'; b.lang = 'und-fonipa'; b.textContent = change; li.appendChild(b); }
     ol.appendChild(li);
   };
-  if (f.path) f.path.forEach((r, i) => row(r[0], r[1], i ? '' : 'deriv__root'));
+  if (hasPath) f.path.forEach((r, i) => row(r[0], r[1], i ? '' : 'deriv__root'));
   else { row(S.groups[f.gi].recon, '', 'deriv__root'); row(hkT('No regular path', 'Düzenli yol yok'), '', 'deriv__none'); }
+  if (hasPath) showPlayerStep(0, false, false);
   why.hidden = false;
+  if (hasPath) fitSoundLine(playerNodes);
   const sheet = innerWidth < 640;
   why.classList.toggle('why--sheet', sheet);
   if (!sheet) {
@@ -441,9 +638,14 @@ function openWhy(S, f, btn) {
   btn.setAttribute('aria-expanded', 'true');
   whyFrom = btn;
   whyY = scrollY;
+  if (hasPath) announcePlayer(playerPath[0][0], whyChange.textContent);
   whyX.focus({ preventScroll: true });
 }
 function closeWhy(silent) {
+  stopPlayer();
+  clearMorph();
+  if (liveFrame) cancelAnimationFrame(liveFrame);
+  liveFrame = 0;
   if (why.hidden) return;
   const b = whyFrom, hadFocus = why.contains(document.activeElement);
   why.classList.remove('open');
@@ -489,19 +691,20 @@ const railLinks = rail ? $$('.numrail__link', rail) : [];
 const tableLink = rail ? $('.numrail__table', rail) : null;
 function setActive(id) {
   let found = false;
+  const pad = railLinks.length ? railLinks[0].offsetHeight / 2 : 17;
   railLinks.forEach(a => {
     const on = a.getAttribute('href') === '#' + id;
     if (on) {
       found = true;
       a.setAttribute('aria-current', 'location');
-      $('.numrail__list', rail).style.setProperty('--spy', Math.max(0, a.offsetTop + a.offsetHeight / 2 - 18) + 'px');
+      $('.numrail__list', rail).style.setProperty('--spy', Math.max(0, a.offsetTop + a.offsetHeight / 2 - pad) + 'px');
       if (rail.scrollWidth > rail.clientWidth + 2) rail.scrollTo({ left: a.offsetLeft - rail.clientWidth / 2 + a.offsetWidth / 2, behavior: reduce ? 'auto' : 'smooth' });
     } else a.removeAttribute('aria-current');
   });
   if (tableLink) { if (id === 'overview') tableLink.setAttribute('aria-current', 'location'); else tableLink.removeAttribute('aria-current'); }
   if (!found && rail) {
     const list = $('.numrail__list', rail);
-    list.style.setProperty('--spy', id === 'end' ? (list.offsetHeight - 36) + 'px' : '0px');
+    list.style.setProperty('--spy', id === 'end' ? Math.max(0, list.offsetHeight - pad * 2) + 'px' : '0px');
   }
 }
 if (rail && 'IntersectionObserver' in window) {
@@ -604,7 +807,11 @@ if (mx) {
 
 /* ---- 9. Başlangıç ---- */
 document.documentElement.classList.add('trees');
-function renderAll(noPre) { closeWhy(true); sections.forEach(S => render(S, { noPre: noPre || S.animated })); }
+function renderAll(noPre) {
+  closeWhy(true);
+  sections.forEach(S => render(S, { noPre: noPre || S.animated }));
+  $$('.cog.sub').forEach(el => el.classList.toggle('cog--tall', desktop() && el.offsetHeight > innerHeight - headerH() + 4));
+}
 let revealIO = null;
 function observeReveal() {
   if (!('IntersectionObserver' in window)) { sections.forEach(S => { S.animated = true; if (S.canvas) S.canvas.classList.remove('pre'); }); return; }

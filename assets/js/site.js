@@ -12,11 +12,6 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* özel mod vb. */ } }
 };
-const awake = () => new Promise(res => {
-  if (!document.hidden) return res();
-  const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); res(); } };
-  document.addEventListener('visibilitychange', f);
-});
 const EMAIL = ($('meta[name="contact"]') || {}).content || 'adaptivesubject@gmail.com';
 
 /* ==========================================================================
@@ -138,36 +133,18 @@ amb.setAttribute('aria-hidden', 'true');
 document.body.prepend(amb);
 
 const ptr = { x: innerWidth / 2, y: innerHeight * .4, on: false };
-const setPtr = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = e.pointerType === 'mouse' || e.pointerType === 'pen' || e.type === 'pointerdown'; };
-addEventListener('pointermove', setPtr, { passive: true });
-addEventListener('pointerdown', setPtr, { passive: true });
-addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; }, { passive: true });
-root.addEventListener('mouseleave', () => { ptr.on = false; });
-
 const kineticHooks = [];
-// Kaydırma ilerlemesi (0–1) yumuşatılır ve CSS'e --sp olarak verilir: arka plan sayfayla birlikte değişir
-let spT = 0, spV = 0, spLast = -1;
-const readSp = () => { const m = document.documentElement.scrollHeight - innerHeight; spT = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0; };
-addEventListener('scroll', readSp, { passive: true });
-addEventListener('resize', readSp, { passive: true });
-readSp();
-(function frame() {
-  if (!reduce) {
-    spV += (spT - spV) * .08;
-    if (Math.abs(spV - spLast) > .0004) { spLast = spV; root.style.setProperty('--sp', spV.toFixed(4)); }
-  }
-  if (!reduce) kineticHooks.forEach(f => f());
-  requestAnimationFrame(frame);
-})();
-
-/* Plaka üzerinde imleç ışığı */
-$$('.card').forEach(el => {
-  el.addEventListener('pointermove', e => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-  }, { passive: true });
-});
+let kineticId = 0;
+function stepKinetic() {
+  kineticId = 0;
+  let more = false;
+  for (const f of kineticHooks) if (f()) more = true;
+  if (more) kineticId = requestAnimationFrame(stepKinetic);
+}
+const kickKinetic = () => {
+  if (reduce || kineticId || !kineticHooks.length) return;
+  kineticId = requestAnimationFrame(stepKinetic);
+};
 
 /* ==========================================================================
    Kayan parçalar: sayı kökleri ve "hiç kimse" kavramı (yalnızca html[data-fragments])
@@ -199,14 +176,16 @@ if (root.dataset.fragments === 'odyssey' && !reduce) {
 const CIPHER = Array.from('ʔʃθχŋɣħʕɐɵɛʁ');
 $$('[data-cycle]').forEach(el => {
   const words = el.dataset.cycle.split('|');
-  const auto = el.hasAttribute('data-auto');
-  let idx = 0, chars = [], busy = false, touched = false;
+  let idx = 0, chars = [], busy = false;
 
   function build(text) {
     el.textContent = '';
+    el.setAttribute('aria-label', text);
+    if (text === 'Οὖτις') el.lang = 'grc'; else el.removeAttribute('lang');
     chars = Array.from(text).map((ch, i) => {
       const s = document.createElement('span');
       s.className = 'k';
+      s.setAttribute('aria-hidden', 'true');
       s.style.setProperty('--i', i);
       s.textContent = ch;
       s._x = s._y = 0;
@@ -230,20 +209,24 @@ $$('[data-cycle]').forEach(el => {
       chars.forEach((s, i) => { s.textContent = target[i]; });
     }
     busy = false;
+    kickKinetic();
   }
   const next = () => { if (busy) return; idx = (idx + 1) % words.length; show(words[idx]); };
-  el.addEventListener('click', () => { touched = true; next(); });
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touched = true; next(); } });
+  el.addEventListener('click', next);
+  el.disabled = false;
+  if (el.tagName !== 'BUTTON') el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
 
   if (!reduce) {
     kineticHooks.push(() => {
-      if (!chars.length) return;
-      const settled = !chars.some(s => Math.abs(s._x) > .05 || Math.abs(s._y) > .05);
-      if (!ptr.on && settled) return;
+      if (!chars.length) return false;
       const r = el.getBoundingClientRect(), R = 110;
+      const near = ptr.on && ptr.x >= r.left - R && ptr.x <= r.right + R && ptr.y >= r.top - R && ptr.y <= r.bottom + R;
+      const atRest = !chars.some(s => Math.abs(s._x) > .05 || Math.abs(s._y) > .05 || s.classList.contains('hot'));
+      if (!near && atRest) return false;
+      let moving = false;
       for (const s of chars) {
         let tx = 0, ty = 0, hot = false;
-        if (ptr.on) {
+        if (near) {
           const dx = ptr.x - (r.left + s.offsetLeft + s.offsetWidth / 2);
           const dy = ptr.y - (r.top + s.offsetTop + s.offsetHeight / 2);
           const d = Math.hypot(dx, dy);
@@ -251,48 +234,46 @@ $$('[data-cycle]').forEach(el => {
         }
         s._x += (tx - s._x) * .18;
         s._y += (ty - s._y) * .18;
-        s.style.transform = 'translate3d(' + s._x.toFixed(2) + 'px,' + s._y.toFixed(2) + 'px,0)';
+        if (Math.abs(tx - s._x) <= .05 && Math.abs(ty - s._y) <= .05) { s._x = tx; s._y = ty; }
+        else moving = true;
+        s.style.transform = (s._x || s._y) ? 'translate3d(' + s._x.toFixed(2) + 'px,' + s._y.toFixed(2) + 'px,0)' : '';
         s.classList.toggle('hot', hot);
       }
+      return moving;
     });
   }
 
-  (async () => {
-    await wait(reduce ? 0 : 450);
-    await show(words[0], reduce);
-    if (auto && !reduce) {
-      for (let i = 1; i < words.length && !touched; i++) {
-        await wait(2600);
-        await awake();
-        if (touched) break;
-        idx = i;
-        await show(words[i]);
-      }
-      if (!touched) { await wait(2600); idx = 0; await show(words[0]); }
-    }
-  })();
+  build(words[0]);
 });
 
+if (kineticHooks.length && !reduce) {
+  const setPtr = e => {
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    ptr.on = e.pointerType === 'mouse' || e.pointerType === 'pen' || e.type === 'pointerdown';
+    kickKinetic();
+  };
+  addEventListener('pointermove', setPtr, { passive: true });
+  addEventListener('pointerdown', setPtr, { passive: true });
+  addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { ptr.on = false; kickKinetic(); } }, { passive: true });
+  root.addEventListener('mouseleave', () => { ptr.on = false; kickKinetic(); });
+  addEventListener('scroll', () => { if (ptr.on) kickKinetic(); }, { passive: true });
+}
+
 /* ==========================================================================
-   Daktilo satırı ([data-typed='["a","b"]'])
+   Ana sayfa haritası: listedeki bir yazının üzerine gelince ilgili dilleri göster
    ========================================================================== */
-$$('[data-typed]').forEach(el => {
-  let phrases;
-  try { phrases = JSON.parse(el.dataset.typed); } catch (e) { return; }
-  if (reduce || !phrases.length) return;
-  (async () => {
-    await wait(1100);
-    el.textContent = '';
-    for (let i = 0; ; i++) {
-      await awake();
-      const p = phrases[i % phrases.length];
-      for (const ch of p) { el.textContent += ch; await wait(46 * (.7 + Math.random() * .6)); }
-      await wait(2600);
-      while (el.textContent) { el.textContent = el.textContent.slice(0, -1); await wait(18); }
-      await wait(320);
-    }
-  })();
-});
+const wmap = $('.worldmap');
+const homeList = $('.home .index ul');
+if (wmap && homeList && canHover) {
+  const showMap = a => { if (a && a.dataset.map) wmap.dataset.show = a.dataset.map; };
+  const hideMap = () => { delete wmap.dataset.show; };
+  $$('a[data-map]', homeList).forEach(a => {
+    a.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') showMap(a); });
+    a.addEventListener('focusin', () => showMap(a));
+  });
+  homeList.addEventListener('pointerleave', hideMap);
+  homeList.addEventListener('focusout', e => { if (!homeList.contains(e.relatedTarget)) hideMap(); });
+}
 
 /* ==========================================================================
    Sayaçlar ([data-count]): görünür olunca sayar
@@ -375,6 +356,99 @@ $$('.sn__ref').forEach(b => b.addEventListener('click', () => {
   sn.classList.toggle('open', open);
   b.setAttribute('aria-expanded', String(open));
 }));
+
+/* Terim ipuçları */
+const termDataEl = $('#termData');
+if (termDataEl) {
+  let termData = {};
+  try { termData = JSON.parse(termDataEl.textContent || '{}'); } catch (e) { /* eksik sözlük verisi */ }
+  const tips = $$('.term-tip');
+  if (tips.length) {
+    const pop = document.createElement('div');
+    pop.id = 'termTipPopover';
+    pop.className = 'term-tip-pop';
+    pop.setAttribute('aria-live', 'polite');
+    pop.hidden = true;
+    document.body.appendChild(pop);
+    let active = null, openScroll = 0;
+
+    function placeTermTip() {
+      if (!active) return;
+      const anchor = active.getBoundingClientRect();
+      const margin = 10;
+      pop.style.left = margin + 'px';
+      pop.style.top = margin + 'px';
+      const box = pop.getBoundingClientRect();
+      const width = document.documentElement.clientWidth || innerWidth;
+      const left = Math.max(margin, Math.min(anchor.left, width - box.width - margin));
+      const below = anchor.bottom + 8;
+      const top = below + box.height <= innerHeight - margin
+        ? below
+        : Math.max(margin, anchor.top - box.height - 8);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+
+    function closeTermTip(returnFocus = false) {
+      if (!active) return;
+      const previous = active;
+      previous.setAttribute('aria-expanded', 'false');
+      previous.removeAttribute('aria-describedby');
+      active = null;
+      pop.hidden = true;
+      pop.replaceChildren();
+      if (returnFocus && previous.isConnected) previous.focus();
+    }
+
+    function openTermTip(button) {
+      const entry = termData[button.dataset.term];
+      if (!Array.isArray(entry)) return;
+      if (active === button) { closeTermTip(); return; }
+      closeTermTip();
+      const title = document.createElement('strong');
+      title.textContent = entry[0];
+      const definition = document.createElement('span');
+      definition.textContent = entry[1];
+      const link = document.createElement('a');
+      const tr = document.documentElement.lang.toLowerCase().startsWith('tr');
+      link.href = tr ? '/tr/sounds/#sc-terms' : '/sounds/#sc-terms';
+      link.textContent = hkT('All terms', 'Bütün terimler');
+      pop.replaceChildren(title, definition, link);
+      active = button;
+      openScroll = scrollY;
+      button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-describedby', pop.id);
+      pop.hidden = false;
+      placeTermTip();
+    }
+
+    tips.forEach(button => {
+      button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('click', () => openTermTip(button));
+    });
+    document.addEventListener('click', event => {
+      if (active && !active.contains(event.target) && !pop.contains(event.target)) closeTermTip();
+    });
+    document.addEventListener('keydown', event => {
+      if (!active) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeTermTip(true); return; }
+      if (event.key !== 'Tab') return;
+      /* İpucu sayfanın sonunda durduğu için sırayı elle kur: terim -> bağlantı -> terimden sonrası */
+      const link = pop.querySelector('a');
+      if (document.activeElement === active && !event.shiftKey) { event.preventDefault(); link.focus(); }
+      else if (document.activeElement === link) {
+        if (event.shiftKey) { event.preventDefault(); active.focus(); }
+        else closeTermTip(true);
+      }
+    });
+    addEventListener('scroll', () => {
+      if (!active) return;
+      if (Math.abs(scrollY - openScroll) > 60) closeTermTip();
+      else placeTermTip();
+    }, { passive: true });
+    addEventListener('resize', placeTermTip, { passive: true });
+  }
+}
 
 /* Künye: erişim tarihi ve kopyalama (bütün sayfalar) */
 const accessed = $('[data-accessed]');
