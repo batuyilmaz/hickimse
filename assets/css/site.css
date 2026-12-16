@@ -1686,3 +1686,11 @@ button.deriv__f:hover{color:var(--c)}
 .term-tip-pop{position:fixed;z-index:250;display:grid;gap:4px;width:max-content;max-width:min(34ch,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font-size:.9rem;line-height:1.45;box-shadow:var(--shadow)}
 .term-tip-pop a{display:inline-flex;align-items:center;width:max-content;min-height:32px;color:var(--accent);text-underline-offset:.18em}
 @media print{.term-tip-pop{display:none!important}.term-tip{text-decoration:none}}
+
+/* ---- 23. Sayfa sonu kaynakça bağlantısı, gruplu temel sözcükler ---- */
+.endzone__src{margin:0}
+.endzone__src a{display:inline-flex;align-items:center;min-height:32px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.ttable--vocab tbody:first-of-type tr.grp th{border-top:0}
+.ttable.ttable--vocab thead th,.ttable.ttable--vocab td{white-space:normal}
+.ttable.ttable--vocab th,.ttable.ttable--vocab td{padding-inline:8px}
+.ttable--vocab thead th{vertical-align:bottom}
