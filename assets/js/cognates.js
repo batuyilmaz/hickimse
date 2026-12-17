@@ -22,7 +22,7 @@ let DATA = [];
 try { DATA = JSON.parse($('#cogData').textContent); } catch (e) { return; }
 
 /* ---- 1. Veri modeli ---- */
-const mkLeaf = (k, fi) => ({ type: 'leaf', idx: k[2] || fi, lang: k[0], form: k[1], proto: !!k[3], cross: !!k[2] });
+const mkLeaf = (k, fi) => ({ type: 'leaf', idx: k[2] || fi, lang: k[0], form: k[1], proto: !!k[3], cross: !!k[2], read: k[4] ? '(' + k[4] + ')' : '' });
 const sections = DATA.map((d, i) => {
   const host = $('[data-tree="' + i + '"]');
   const groups = d.roots.map((r, gi) => ({
@@ -53,6 +53,9 @@ function measure(text, cls) {
   return w;
 }
 
+// Biçim ve yanındaki okunuş
+const formWidth = l => measure(l.form, 'form') + (l.read ? READ_GAP + measure(l.read, 'read') : 0);
+const READ_GAP = 6;
 const desktop = () => innerWidth >= 860;
 const headerH = () => ($('.site-header') || { offsetHeight: 64 }).offsetHeight;
 const leavesOf = S => S.fams.flatMap(f => f.kids.flatMap(k => (k.type === 'branch' ? k.kids : [k])));
@@ -113,7 +116,7 @@ function layoutWide(S, s, availH, { PADY, GAP, GGAP, MIN }) {
   S.rootW = Math.max(...S.groups.map(g => g.pw)) + 14;
   S.famW = Math.max(...S.fams.map(f => measure(f.label, 'fam-label') + (f.hasPath ? S.btn : 0)));
   S.brW = hasBranch ? Math.max(...S.fams.flatMap(f => f.kids.filter(k => k.type === 'branch').map(k => measure(k.name, 'branch-label')))) : 0;
-  S.formW = Math.max(...leaves.map(l => measure(l.form, 'form')));
+  S.formW = Math.max(...leaves.map(formWidth));
   S.langW = Math.max(...leaves.map(l => measure(l.lang, 'lang')));
 
   const links = hasBranch ? 3 : 2;
@@ -159,7 +162,7 @@ function layoutNarrow(S, rowM = ROWM) {
   S.H = y + 8;
   S.rowM = rowM;
   S.btn = BTN;
-  S.langX = leaves.length ? Math.max(...leaves.map(l => l.x + 12 + measure(l.form, 'form'))) + 14 : FX + IND * 2;
+  S.langX = leaves.length ? Math.max(...leaves.map(l => l.x + 12 + formWidth(l))) + 14 : FX + IND * 2;
   const famRight = Math.max(...S.fams.map(f => FX + 12 + measure(f.label, 'fam-label') + (f.hasPath ? BTN + 4 : 0)));
   S.W = Math.max(S.langX + (leaves.length ? Math.max(...leaves.map(l => measure(l.lang, 'lang'))) : 0), famRight, ...S.groups.map(g => g.pw)) + 6;
   return { availW };
@@ -181,7 +184,7 @@ function render(S, opts = {}) {
     if (S.H * s > room) s = Math.max(.75, room / S.H);
   } else {
     const a = layoutNarrow(S, ROWM);
-    s = Math.max(Math.min(1, a.availW / S.W), .8);
+    s = Math.max(Math.min(1, a.availW / S.W), .76);
     let rowM = Math.max(ROWM, Math.ceil(32 / s));
     layoutNarrow(S, rowM);
     const sEff = Math.min(Math.round(S.W * s) / Math.round(S.W), Math.round(S.H * s) / Math.round(S.H));
@@ -275,10 +278,11 @@ function render(S, opts = {}) {
     activate(bg, () => toggle(S, k));
   };
   const drawLeaf = (l, x, y, langX) => {
-    const g = svgEl('g', { class: 'node node--leaf' + (l.proto ? ' proto' : '') + (l.cross ? ' cross' : '') + (FIND && matches(l.lang) ? ' found' : ''), 'data-fam': l.idx, tabindex: 0, role: 'button', 'aria-label': l.form + ' ' + l.lang + hkT(' (copy form)', ' (biçimi kopyala)') }, gN);
+    const g = svgEl('g', { class: 'node node--leaf' + (l.proto ? ' proto' : '') + (l.cross ? ' cross' : '') + (FIND && matches(l.lang) ? ' found' : ''), 'data-fam': l.idx, tabindex: 0, role: 'button', 'aria-label': l.form + ' ' + (l.read ? l.read + ' ' : '') + l.lang + hkT(' (copy form)', ' (biçimi kopyala)') }, gN);
     svgEl('rect', { class: 'hit', x: x - 8, y: y - hitRow / 2, width: langX - x + measure(l.lang, 'lang') + 18, height: hitRow, rx: 8 }, g);
     svgEl('circle', { class: 'dot', cx: x, cy: y, r: 3.6 }, g);
     svgEl('text', { class: 'form', x: x + 12, y, dy: '.35em' }, g).textContent = l.form;
+    if (l.read) svgEl('text', { class: 'read', x: x + 12 + measure(l.form, 'form') + READ_GAP, y, dy: '.35em' }, g).textContent = l.read;
     g.appendChild(document.createTextNode(' '));
     svgEl('text', { class: 'lang', x: langX, y, dy: '.35em' }, g).textContent = l.lang;
     l.g = g;

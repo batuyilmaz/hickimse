@@ -17,7 +17,7 @@ const entries = x => (!x ? [] : Array.isArray(x) ? x : [x]);
 function oneForm(f) {
   const proto = f.f.filter(x => x[2]);
   const list = (proto.length ? proto : f.f.slice(0, 3));
-  return list.map(x => '<span class="cmp__f"><b lang="und-fonipa">' + esc(x[1]) + '</b> <span>' + esc(x[0]) + '</span></span>').join('');
+  return list.map(x => '<span class="cmp__f"><b lang="und-fonipa">' + esc(x[1]) + '</b> ' + (x[3] ? '<i class="rd">(' + esc(x[3]) + ')</i> ' : '') + '<span>' + esc(x[0]) + '</span></span>').join('');
 }
 function forms(fs) {
   if (!fs.length) return '<span class="cmp__none">–</span>';

@@ -1699,3 +1699,12 @@ button.deriv__f:hover{color:var(--c)}
   .cog__digit--word{font-size:1.7rem}
   .cog__head{margin-bottom:4px}
 }
+
+/* ---- 25. Okunuşlar: biçimin yanında, parantez içinde ---- */
+.rd{font-family:var(--sans);font-style:normal;font-size:.84em;color:var(--ink-2);white-space:nowrap}
+.matrix td{white-space:normal}
+.matrix .fm{white-space:nowrap}
+.ttable--vocab .rd{white-space:normal}
+.cmp__f .rd{font-size:.84rem;color:var(--ink-2)}
+.sub__form .rd{font-size:.72em}
+.tree .read{font-family:var(--sans);font-size:13.5px;fill:var(--ink-2)}
