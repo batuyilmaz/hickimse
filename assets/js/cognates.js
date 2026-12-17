@@ -825,6 +825,65 @@ if (mx) {
 }
 
 
+/* ---- 8. Fare tekerleği: her dönüş bir sonraki bölüme geçer ----
+   CSS yapışması az dönüşte (1–3 tık) sayfayı geri çekiyor, o yüzden kaydırmayı burada yönetiyoruz.
+   Dokunmatik yüzeyde de bir hareket bir bölümdür. Ctrl+tekerlek ve kendi içinde kayan kutular tarayıcıda kalır. */
+const pager = matchMedia('(min-width:860px) and (min-height:620px)');
+let wheelAt = -1e4, moveAt = -1e4, lastDir = 0, peak = 0, turned = 0, goal = null;
+function innerScroll(el, dir) {
+  for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+    if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+    if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
+  }
+  return false;
+}
+function nextStop(dir) {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || headerH();
+  const view = innerHeight - top;
+  const y = goal === null ? scrollY : goal;
+  const at = $$('.snap, .cog').map(el => Math.round(el.getBoundingClientRect().top + scrollY - top));
+  at.push(max);
+  const stops = at.map(v => Math.max(0, Math.min(max, v))).sort((a, b) => a - b);
+  // Bölüm ekrandan uzunsa içini atlamadan, ekran ekran ilerle
+  if (dir > 0) {
+    const next = stops.find(v => v > y + 8);
+    if (next === undefined) return null;
+    return next - view > y + 40 ? Math.min(y + view * .85, next - view) : next;
+  }
+  const prev = stops.filter(v => v < y - 8).pop();
+  if (prev === undefined) return null;
+  return y - prev > view + 40 ? Math.max(y - view * .85, prev) : prev;
+}
+addEventListener('scrollend', () => { goal = null; });
+addEventListener('wheel', e => {
+  if (!pager.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const dir = e.deltaY > 0 ? 1 : -1;
+  if (e.target.closest('dialog, .why') || innerScroll(e.target, dir)) return;
+  e.preventDefault();
+  const now = performance.now(), gap = now - wheelAt, since = now - moveAt;
+  const d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  wheelAt = now;
+  if (gap > 150 || dir !== lastDir) peak = 0;
+  if (gap > 600 || dir !== lastDir) turned = 0;
+  lastDir = dir;
+  peak = Math.max(peak, d);
+  // Aynı dönüşün kalan tıkları ve sönen ataleti yeni bölüm saymaz
+  if (since < 450 || (gap < 150 && (since < 1000 || d < peak * .6))) { turned = 0; return; }
+  // Bazı fareler bir tıkı küçük adımlara böler: adımlar birikince geç
+  turned += d;
+  if (turned < 30) return;
+  turned = 0;
+  if (since > 1500) goal = null;
+  const to = nextStop(dir);
+  if (to === null) return;
+  moveAt = now;
+  goal = to;
+  // CSS yapışması bu hareketi geri çekmesin
+  document.documentElement.style.scrollSnapType = 'none';
+  scrollTo({ top: to, behavior: reduce ? 'auto' : 'smooth' });
+}, { passive: false });
+
 /* ---- 9. Başlangıç ---- */
 document.documentElement.classList.add('trees');
 function renderAll(noPre) {
