@@ -59,7 +59,18 @@ const leavesOf = S => S.fams.flatMap(f => f.kids.flatMap(k => (k.type === 'branc
 const PILL_PAD = 14, PILL_H = 36;
 
 /* ---- 3. Geniş ekran yerleşimi: soldan sağa, ekrana sığar, yatayda genişler ---- */
-const PADL = 2, PADX = 14, PADY = 18, GAP = 14, GGAP = 40, MINLINK = 34, BTN = 30;
+const PADL = 2, PADX = 14, MINLINK = 34, BTN = 30;
+/* Dikey boşluklar: önce ferah olan denenir, ekrana sığmazsa sıkı olan */
+const LOOSE = { PADY: 18, GAP: 14, GGAP: 40, MIN: 20 }, TIGHT = { PADY: 10, GAP: 6, GGAP: 22, MIN: 18 };
+
+/* Bölüm tam bir ekran olsun diye ağaca kalan yükseklik (başlık, kenar payları ve üst çubuk düşülür) */
+function roomFor(S) {
+  const inner = S.sec && $('.cog__in', S.sec);
+  if (!inner) return innerHeight - headerH() - 230;
+  const cs = getComputedStyle(S.sec);
+  const rest = inner.offsetHeight - (S.canvas ? S.canvas.offsetHeight : 0);
+  return Math.floor(innerHeight - headerH() - rest - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - 1);
+}
 
 function rowsOf(S) {
   let r = 0;
@@ -70,12 +81,10 @@ function rowsOf(S) {
   return r;
 }
 
-function layoutWide(S, s) {
+function layoutWide(S, s, availH, { PADY, GAP, GGAP, MIN }) {
   const availW = Math.max(280, S.host.clientWidth);
-  const headH = S.sec ? $('.cog__head', S.sec).offsetHeight : 80;
-  const availH = innerHeight - headerH() - headH - 150;
   const ng = S.groups.length, nf = S.fams.length;
-  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), 20, 38);
+  const ROW = clamp((availH / (s || 1) - 2 * PADY - GAP * (nf - ng) - GGAP * (ng - 1)) / Math.max(rowsOf(S), 1), MIN, 38);
 
   let y = PADY;
   S.groups.forEach((g, gi) => {
@@ -161,9 +170,15 @@ function render(S, opts = {}) {
   const wide = desktop();
   let s;
   if (wide) {
-    const a = layoutWide(S, 1);
-    s = Math.max(.85, Math.min(1, a.availW / S.W, a.availH / S.H));
-    if (s < .999) layoutWide(S, s);
+    const room = roomFor(S);
+    for (const gaps of [LOOSE, TIGHT]) {
+      const a = layoutWide(S, 1, room, gaps);
+      s = Math.max(.85, Math.min(1, a.availW / S.W, room / S.H));
+      if (s < .999) layoutWide(S, s, room, gaps);
+      if (S.H * s <= room) break;
+    }
+    /* Alçak pencerelerde son çare: yazıyı biraz küçült */
+    if (S.H * s > room) s = Math.max(.75, room / S.H);
   } else {
     const a = layoutNarrow(S, ROWM);
     s = Math.max(Math.min(1, a.availW / S.W), .8);
@@ -187,7 +202,12 @@ function render(S, opts = {}) {
   canvas.style.height = hPx + 'px';
   S.host.appendChild(canvas);
   S.canvas = canvas;
-  if (S.sec) S.sec.classList.toggle('cog--tall', wide && S.sec.offsetHeight > innerHeight - headerH() + 4);
+  if (wide) {
+    /* ? düğmelerinin dokunma alanları sıkı aralıkta birbirine binmesin */
+    const ys = S.fams.map(f => f.y).sort((a, b) => a - b);
+    const near = Math.min(34 / s, ...ys.slice(1).map((y, i) => y - ys[i]));
+    canvas.style.setProperty('--hit', Math.max(18, Math.floor(near * s)) + 'px');
+  }
   if (wPx > S.host.clientWidth + 2) {
     S.host.setAttribute('tabindex', '0');
     S.host.setAttribute('role', 'region');
@@ -810,7 +830,6 @@ document.documentElement.classList.add('trees');
 function renderAll(noPre) {
   closeWhy(true);
   sections.forEach(S => render(S, { noPre: noPre || S.animated }));
-  $$('.cog.sub').forEach(el => el.classList.toggle('cog--tall', desktop() && el.offsetHeight > innerHeight - headerH() + 4));
 }
 let revealIO = null;
 function observeReveal() {

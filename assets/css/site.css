@@ -1363,10 +1363,7 @@ html[data-theme="dark"] .worldmap__ink{opacity:.12}
   .overview .table-wrap{max-height:none;min-height:0}
 }
 
-/* Geniş ağaçlar: okunaklılık tabanı, sol kenar, uzun bölümde snap kapalı, 500ms tek çizim */
-@media (min-width:860px) and (min-height:620px){
-  html[data-page="cog"] .cog.cog--tall{scroll-snap-align:none}
-}
+/* Geniş ağaçlar: okunaklılık tabanı, sol kenar, 500ms tek çizim */
 .tree-stage{max-width:100%;padding:6px 0}
 .tree-stage:focus-visible{outline-offset:2px}
 .tree-canvas{margin-inline:0}
@@ -1380,7 +1377,7 @@ html[data-theme="dark"] .worldmap__ink{opacity:.12}
 .tree .node.enter,.tree-canvas.in .why-btn{animation:none}
 .tree .link.draw,.tree .link--cross.draw,.tree .link--unknown.draw{animation-duration:.5s}
 .tree-canvas:not(.tree-canvas--narrow) .why-btn{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:.68rem;transition:background .2s,color .2s,transform .2s var(--ease)}
-.tree-canvas:not(.tree-canvas--narrow) .why-btn::after{inset:auto;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%)}
+.tree-canvas:not(.tree-canvas--narrow) .why-btn::after{inset:auto;left:50%;top:50%;width:34px;height:var(--hit,34px);transform:translate(-50%,-50%)}
 
 /* 8 ve 9: çerçevesiz açık sütunlar, ince çizgiler, nabızsız noktalar, IPA biçimler */
 .tendots .off{animation:none}
@@ -1694,3 +1691,11 @@ button.deriv__f:hover{color:var(--c)}
 .ttable.ttable--vocab thead th,.ttable.ttable--vocab td{white-space:normal}
 .ttable.ttable--vocab th,.ttable.ttable--vocab td{padding-inline:8px}
 .ttable--vocab thead th{vertical-align:bottom}
+
+/* ---- 24. Alçak pencerelerde her sayı yine tek ekrana sığsın ---- */
+@media (min-width:860px) and (min-height:620px) and (max-height:760px){
+  .cog{padding-top:24px;padding-bottom:14px}
+  .cog__digit{font-size:3rem}
+  .cog__digit--word{font-size:1.7rem}
+  .cog__head{margin-bottom:4px}
+}
