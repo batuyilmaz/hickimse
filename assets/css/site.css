@@ -1800,3 +1800,42 @@ html:not(.js) .hlctrl{display:none}
   .hlmap{aspect-ratio:1/1}
   .hlmap .hl-end{font-size:calc(17px * var(--zkt,1))}
 }
+/* ---- 29. Anavatanlar zaman çizelgesi ---- */
+.hltime{border-top:1px solid var(--line);padding:10px 12px 8px;color:var(--ink-2)}
+.hltime__head{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.hltime__head strong{margin-inline-start:auto;color:var(--ink);font-size:.87rem;font-variant-numeric:tabular-nums}
+.hltime__range{display:block;width:100%;height:34px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+.hltime__scale{display:flex;justify-content:space-between;font-size:.75rem;font-variant-numeric:tabular-nums}
+.hltime__hint,.hltime__samples{font-size:.8rem;line-height:1.45}
+.hltime__hint{margin:6px 0 0}
+.hltime__samples{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.hltime__samples p{margin:0 0 4px}
+.hltime__samples-title{font-weight:650;color:var(--ink)}
+.hltime__samples-title::before{content:"";display:inline-block;width:.63em;height:.63em;margin-inline-end:.45em;border-radius:50%;background:var(--ink)}
+.hltime__samples ul{margin:0;padding-inline-start:20px}
+.hltime__samples a{overflow-wrap:anywhere}
+.hlmap .hl-route.hl-route--past{opacity:.27}
+.hlmap .hl-route.hl-route--past:hover{opacity:.75}
+.hlmap .hl-samples{pointer-events:none}
+.hlmap .hl-sample{fill:var(--ink);stroke:var(--paper);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.hlmap .hl-sample.off{display:none}
+/* ---- 30. Harita etiketleri ve tarihli etkileşimler ---- */
+.hlmap .hl-labs,.hlmap .hl-dynamics{pointer-events:none}
+.hlmap .hl-leader{stroke:var(--c);stroke-width:1.1;stroke-opacity:.86;vector-effect:non-scaling-stroke}
+.hlmap .hl-anchor{fill:var(--c);stroke:var(--paper);stroke-width:.7;vector-effect:non-scaling-stroke}
+.hlmap .hl-flow{fill:var(--c);fill-opacity:.42;stroke:var(--c);stroke-opacity:.9;stroke-width:1.15;vector-effect:non-scaling-stroke}
+.hlmap .hl-flow.hl-flow--arrived{fill-opacity:.38;stroke-opacity:.44}
+.hlmap .hl-event{r:8;fill:none;stroke:var(--ink);stroke-width:1.35;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+.hlmap .hl-event.hl-event--history{stroke-dasharray:none;stroke-width:2}
+.hlmap .hl-pressure{stroke:var(--ink-2);stroke-width:1.25;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.hlmap .hl-route.hl-route--related{opacity:.86;stroke-width:calc(2.6px * var(--zk,1))}
+.hlmap .hl-route.hl-route--pressure{opacity:.98;stroke-width:calc(3px * var(--zk,1))}
+.hltime__events{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;line-height:1.45;font-size:.8rem}
+.hltime__events p{margin:0 0 4px}
+.hltime__events ul{margin:0;padding-inline-start:20px}
+.hltime__events .hltime__samples-title::before{background:transparent;border:1px dashed currentColor}
+@media (max-width:600px){
+  .hlmap .hl-labgroup .hl-lab{display:inline;font-size:calc(19px * var(--zkt,1))}
+}
+/* ---- 31. Haritada temas koridorları ---- */
+.hlmap .hl-contact{fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-dasharray:1 4;vector-effect:non-scaling-stroke}

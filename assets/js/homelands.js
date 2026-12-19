@@ -18,10 +18,13 @@ const FULL = [0, 0, W, H], MAX_Z = 8;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
-const PER = [null, [-13000, -6000], [-6000, -3000], [-3000, -1000], [-1000, 500], [500, 1500]];
+const timebar = $('#hlTimebar'), slider = $('#hlYear'), yearLabel = $('#hlYearLabel');
+const playBtn = $('#hlPlay'), allDates = $('#hlAllDates');
+const samplesPanel = $('#hlSamples'), sampleList = $('#hlSampleList'), sampleEmpty = $('#hlSampleEmpty');
+const eventsPanel = $('#hlEvents'), eventList = $('#hlEventList');
 const homeOf = Object.fromEntries(D.homes.map(h => [h.id, h]));
 const routeOf = Object.fromEntries(D.routes.map(r => [r.id, r]));
-const S = { fam: 0, hyp: null, per: 0, gen: false };
+const S = { fam: 0, hyp: null, year: null, gen: false };
 let V = FULL.slice();
 
 // ---- tarih biçimi ----
@@ -39,7 +42,23 @@ function years(a, b) {
   if (!bc(a) && !bc(b)) return a === b ? 'AD ' + A : 'AD ' + A + '–' + B;
   return A + ' BC – AD ' + B;
 }
-const inPer = x => { const p = PER[S.per]; if (!p || x.y0 == null) return true; const b = x.y1 == null ? x.y0 : x.y1; return x.y0 <= p[1] && b >= p[0]; };
+const inYear = x => S.year === null || (x.y0 !== null && x.y0 <= S.year && S.year <= (x.y1 ?? x.y0));
+const earlyAt = h => !!h.early && S.year !== null && h.early.y0 <= S.year && S.year < h.y0;
+const homeInYear = h => inYear(h) || earlyAt(h);
+function homeCenter(h) {
+  if (!earlyAt(h)) return h.c;
+  const route = routeOf[h.early.route];
+  return routeSection(route, routeProgress(route)).end;
+}
+const ordinal = year => year < 0 ? year + 1 : year; // MÖ 1'in ardından doğrudan MS 1 gelir.
+const firstDay = ordinal(D.timeline.start), lastStep = ordinal(D.timeline.end) - firstDay;
+const yearAt = step => { const y = firstDay + step; return y <= 0 ? y - 1 : y; };
+function routeProgress(r) {
+  if (S.year === null) return 1;
+  if (r.y0 === null || S.year < r.y0) return -1;
+  const duration = ordinal(r.y1 ?? r.y0) - ordinal(r.y0);
+  return duration <= 0 ? 1 : Math.min(1, (ordinal(S.year) - ordinal(r.y0)) / duration);
+}
 
 // ---- çizim ----
 for (let f = 1; f <= 8; f++) {
@@ -51,23 +70,35 @@ for (let f = 1; f <= 8; f++) {
   el('path', { d: 'M1 1L9 5L1 9z', style: 'fill:var(--f' + f + ')' }, mk);
 }
 const gGhost = el('g', { class: 'hl-ghosts' }, layer), gHome = el('g', { class: 'hl-homes' }, layer);
-const gRoute = el('g', { class: 'hl-routes' }, layer), gGen = el('g', { class: 'hl-gen' }, layer), gLab = el('g', { class: 'hl-labs' }, layer), gEnd = el('g', { class: 'hl-ends' }, layer);
+const gTransfer = el('g', { class: 'hl-dynamics', 'aria-hidden': 'true' }, layer);
+const gRoute = el('g', { class: 'hl-routes' }, layer), gFlow = el('g', { class: 'hl-dynamics', 'aria-hidden': 'true' }, layer);
+const gGen = el('g', { class: 'hl-gen' }, layer), gLab = el('g', { class: 'hl-labs', 'aria-hidden': 'true' }, layer), gEnd = el('g', { class: 'hl-ends' }, layer);
+const gEvents = el('g', { class: 'hl-dynamics', 'aria-hidden': 'true' }, layer);
+const gSamples = el('g', { class: 'hl-samples', 'aria-hidden': 'true' }, layer);
+const sampleEls = D.samples.map(s => el('circle', { cx: s.c[0], cy: s.c[1], r: 4, class: 'hl-sample off' }, gSamples));
 const endName = s => s.split(' (')[0];
-const playBtn = $('#hlPlay');
 let playT = 0;
-function stopPlay() { clearTimeout(playT); playT = 0; if (playBtn) { playBtn.setAttribute('aria-pressed', 'false'); playBtn.textContent = playBtn.dataset.play; } }
+function stopPlay() {
+  if (!playT) return;
+  clearInterval(playT);
+  playT = 0;
+  playBtn.setAttribute('aria-pressed', 'false');
+  playBtn.textContent = playBtn.dataset.play;
+}
 const short = y => y.split(/[;(]/)[0].trim().slice(0, 34);
 
-const homeEls = {}, labelled = new Set();
+const homeEls = {}, labels = new Map();
 for (const h of D.homes) {
   const name = D.fams[h.f - 1] + ': ' + h.hyp;
   if (h.site) {
     const c = el('circle', { cx: h.c[0], cy: h.c[1], r: h.r * 1.25, fill: 'url(#hlg' + h.f + ')', class: 'hl-home', 'data-fam': h.f, 'data-h': h.id, tabindex: '0', role: 'button', 'aria-label': name }, gHome);
     homeEls[h.id] = c;
-    if (!labelled.has(h.f)) {
-      labelled.add(h.f);
-      const t = el('text', { x: h.c[0] + h.r * .9, y: h.c[1] - h.r * .9, class: 'hl-lab', 'data-fam': h.f, 'data-h': h.id }, gLab);
-      t.textContent = D.fams[h.f - 1];
+    if (!labels.has(h.f)) {
+      const group = el('g', { class: 'hl-labgroup off' }, gLab);
+      const line = el('line', { class: 'hl-leader on', 'data-fam': h.f }, group);
+      const dot = el('circle', { class: 'hl-anchor on', 'data-fam': h.f }, group);
+      const text = el('text', { class: 'hl-lab', 'data-fam': h.f }, group);
+      labels.set(h.f, { group, line, dot, text });
     }
   } else {
     homeEls[h.id] = el('circle', { cx: h.c[0], cy: h.c[1], r: h.r, class: 'hl-ghost', 'data-fam': h.f, 'data-h': h.id, tabindex: '0', role: 'button', 'aria-label': name }, gGhost);
@@ -79,15 +110,31 @@ function curve(r) {
   let cx, cy;
   if (r.m) { cx = 2 * r.m[0] - (ax + bx) / 2; cy = 2 * r.m[1] - (ay + by) / 2; }
   else { const dx = bx - ax, dy = by - ay; cx = (ax + bx) / 2 - dy * .18; cy = (ay + by) / 2 + dx * .18; }
-  return { d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}`, mid: [(ax + 2 * cx + bx) / 4, (ay + 2 * cy + by) / 4] };
+  return { d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}`, control: [cx, cy], mid: [(ax + 2 * cx + bx) / 4, (ay + 2 * cy + by) / 4] };
 }
-const routeEls = {};
+const routeEls = {}, routeCurves = {}, flowEls = {};
 for (const r of D.routes) {
   const h = homeOf[r.h], c = curve(r);
   const p = el('path', { d: c.d, class: 'hl-route', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'marker-end': 'url(#hla' + h.f + ')' }, gRoute);
   routeEls[r.id] = p;
+  routeCurves[r.id] = c;
+  flowEls[r.id] = el('circle', { class: 'hl-flow off', 'data-fam': h.f, 'data-r': r.id }, gFlow);
   if (r.y) { const t = el('text', { x: c.mid[0].toFixed(1), y: (c.mid[1] - 5).toFixed(1), class: 'hl-gt', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'text-anchor': 'middle' }, gGen); t.textContent = short(r.y); }
 }
+
+const eventEls = D.events.map(event => ({
+  ring: el('circle', { cx: event.c[0], cy: event.c[1], class: 'hl-event off' + (event.kind === 'history' ? ' hl-event--history' : '') }, gEvents),
+  link: event.pressure ? el('line', { class: 'hl-pressure off' }, gEvents) : null,
+  contact: event.contact ? el('polyline', {
+    points: [event.contact[0], event.c, event.contact[1]].map(point => point.join(',')).join(' '),
+    class: 'hl-contact off',
+  }, gEvents) : null,
+}));
+const transferEls = new Map(D.events.filter(event => event.replacement).map(event => {
+  const [home, incoming] = event.replacement;
+  const circles = [homeOf[home].f, homeOf[routeOf[incoming].h].f].map(fam => el('circle', { class: 'hl-transfer off', fill: 'url(#hlg' + fam + ')' }, gTransfer));
+  return [event.id, circles];
+}));
 
 // ---- kamera: kaydırma ve yakınlaştırma ----
 let anim = 0, animTarget = null, liveTimer = 0, keyFocus = false;
@@ -127,6 +174,65 @@ function announceZoom() {
       : (TR ? 'Yakınlaştırma ' + z.toFixed(1).replace('.', ',') + '×' : 'Zoom ' + z.toFixed(1) + '×');
   }, 240);
 }
+function layoutLabels() {
+  const width = V[2] * cropK(), scale = V[2] / W, gap = 11 * scale;
+  const left = V[0] + (V[2] - width) / 2, right = left + width;
+  const top = V[1], bottom = top + V[3], placed = [];
+  const anchors = new Map();
+  for (const h of D.homes) {
+    if (!h.site || (S.fam && S.fam !== h.f) || homeEls[h.id].classList.contains('off')) continue;
+    anchors.set(h.f, { home: h, point: homeCenter(h), r: h.r });
+  }
+  if (S.year !== null) {
+    for (const route of D.routes) {
+      const home = homeOf[route.h];
+      if (anchors.has(home.f) || (S.fam && S.fam !== home.f) || routeEls[route.id].classList.contains('off')) continue;
+      const progress = routeProgress(route);
+      if (progress <= 0 || progress >= 1) continue;
+      anchors.set(home.f, { home, route, point: routeSection(route, progress).end, r: 0 });
+    }
+  }
+  const clamp = (value, lo, hi) => Math.min(Math.max(value, lo), hi);
+  for (const [f, {group, line, dot, text}] of labels) {
+    const anchor = anchors.get(f);
+    if (!anchor) { group.classList.add('off'); continue; }
+    const { home, route, point: [x, y], r } = anchor;
+    if (x < left || x > right || y < top || y > bottom) { group.classList.add('off'); continue; }
+    group.classList.remove('off');
+    group.dataset.h = home.id;
+    group.dataset.r = route?.id || '';
+    const name = earlyAt(home) ? home.early.name : D.fams[f - 1];
+    if (text.textContent !== name) text.textContent = name;
+    text.setAttribute('x', 0);
+    text.setAttribute('y', 0);
+    const box = text.getBBox(), margin = gap * .45;
+    if (!box.width || box.width + 2 * margin > width) { group.classList.add('off'); continue; }
+    const pad = Math.min(r * .45, gap * 2.4) + gap;
+    const points = [
+      [x + pad, y - box.height - gap], [x + pad, y + gap], [x - pad - box.width, y - box.height - gap],
+      [x - pad - box.width, y + gap], [x - box.width / 2, y - pad - box.height], [x - box.width / 2, y + pad],
+      [x + 2 * pad, y - box.height / 2], [x - 2 * pad - box.width, y - box.height / 2],
+    ];
+    const rect = points.map(([a, b]) => {
+      const lx = clamp(a, left + margin, right - margin - box.width);
+      const ly = clamp(b, top + margin, bottom - margin - box.height);
+      return [lx, ly, lx + box.width, ly + box.height];
+    }).find(a => !placed.some(b => a[0] < b[2] + margin && a[2] > b[0] - margin && a[1] < b[3] + margin && a[3] > b[1] - margin)
+      && ![...anchors.values()].some(({point: [ox, oy]}) =>
+        ox > a[0] - margin && ox < a[2] + margin && oy > a[1] - margin && oy < a[3] + margin));
+    if (!rect) { group.classList.add('off'); continue; }
+    placed.push(rect);
+    text.setAttribute('x', rect[0] - box.x);
+    text.setAttribute('y', rect[1] - box.y);
+    line.setAttribute('x1', x);
+    line.setAttribute('y1', y);
+    line.setAttribute('x2', clamp(x, rect[0], rect[2]));
+    line.setAttribute('y2', clamp(y, rect[1], rect[3]));
+    dot.setAttribute('cx', x);
+    dot.setAttribute('cy', y);
+    dot.setAttribute('r', 2.5 * scale);
+  }
+}
 function applyView(box) {
   V = clampBox(box);
   svg.setAttribute('viewBox', V.map(n => n.toFixed(2)).join(' '));
@@ -138,6 +244,7 @@ function applyView(box) {
   svg.style.setProperty('--zk', (1 / Math.pow(z, 0.85)).toFixed(3));
   svg.style.setProperty('--zkt', (1 / Math.pow(z, 0.82)).toFixed(3));
   svg.style.setProperty('--zkl', (1 / Math.pow(z, 0.9)).toFixed(3));
+  layoutLabels();
   const active = document.activeElement;
   if (btnIn) btnIn.disabled = maxxed;
   if (btnOut) btnOut.disabled = !zoomed;
@@ -228,8 +335,8 @@ function hypBox(h) {
 function ensureHypVisible(h) {
   const b = animTarget || V;
   const k = cropK(), mx = b[2] * (1 - k) / 2 + b[2] * k * 0.08, my = b[3] * 0.08;
-  const inside = h.c[0] >= b[0] + mx && h.c[0] <= b[0] + b[2] - mx
-    && h.c[1] >= b[1] + my && h.c[1] <= b[1] + b[3] - my;
+  const [x, y] = homeCenter(h);
+  const inside = x >= b[0] + mx && x <= b[0] + b[2] - mx && y >= b[1] + my && y <= b[1] + b[3] - my;
   if (!inside) zoomTo(hypBox(h), 450);
 }
 
@@ -454,7 +561,8 @@ svg.addEventListener('dblclick', ev => {
     const nw = Math.min(W, Math.max(W / MAX_Z, base[2] / factor));
     if (Math.abs(nw - base[2]) >= 0.05) {
       const nh = nw / AR;
-      zoomTo([h.c[0] - nw / 2, h.c[1] - nh / 2, nw, nh], 320);
+      const [x, y] = homeCenter(h);
+      zoomTo([x - nw / 2, y - nh / 2, nw, nh], 320);
       announceZoom();
     }
     return;
@@ -542,6 +650,11 @@ const L = TR
 const dois = d => d ? ' ' + d.split(';').map(x => x.trim()).filter(Boolean).map(x => '<a href="https://doi.org/' + esc(x) + '" rel="noopener">doi:' + esc(x) + '</a>').join(' ') : '';
 const row = (k, v, raw) => v ? '<div><dt>' + L[k] + '</dt><dd>' + (raw ? v : esc(v)) + '</dd></div>' : '';
 function detail(h) {
+  if (earlyAt(h)) {
+    det.innerHTML = '<h2 class="hldet__t" data-fam="' + h.f + '"><span class="maplegend__dot"></span>' + esc(h.early.name)
+      + '</h2><dl class="hldl">' + row('region', h.early.region) + row('date', years(h.early.y0, h.y0)) + row('note', h.early.note) + '</dl>';
+    return;
+  }
   const date = [years(h.y0, h.y1), h.dn].filter(Boolean).join('. ');
   let s = '<h2 class="hldet__t" data-fam="' + h.f + '"><span class="maplegend__dot"></span>' + esc(D.fams[h.f - 1]) + ': ' + esc(h.hyp) + '</h2><dl class="hldl">'
     + row('region', h.region) + row('date', date) + row('ling', h.ling) + row('arch', h.arch) + row('adna', h.adna) + row('y', h.y) + row('mt', h.mt)
@@ -556,12 +669,96 @@ function detail(h) {
 }
 
 // ---- durum ----
+function routeSection(r, progress) {
+  const c = routeCurves[r.id];
+  if (progress <= 0) return { d: c.d, end: r.a };
+  if (progress >= 1) return { d: c.d, end: r.b };
+  // De Casteljau ile aynı eğrinin seçili tarihe kadarki parçası ve hareket ucu.
+  const interpolate = (a, b) => a.map((value, i) => value + (b[i] - value) * progress);
+  const control = interpolate(r.a, c.control);
+  const end = interpolate(control, interpolate(c.control, r.b));
+  return { d: `M${r.a.join(' ')}Q${control.join(' ')} ${end.join(' ')}`, end };
+}
+function positionCircle(circle, point, radius) {
+  circle.setAttribute('cx', point[0]);
+  circle.setAttribute('cy', point[1]);
+  circle.setAttribute('r', radius);
+}
+const eventKind = {
+  history: ['Historical event.', 'Tarihî olay.'],
+  model: ['Site model.', 'Site modeli.'],
+  evidence: ['Published research.', 'Yayımlanmış araştırma.'],
+};
+let eventKey = '';
+function drawEvents(hyp) {
+  const related = new Set(), causes = new Set(), displaced = new Set();
+  const active = D.events.filter((event, i) => {
+    const relevant = !S.fam || (hyp?.site && (event.families?.includes(S.fam) || event.routes.some(id => homeOf[routeOf[id].h].f === S.fam)));
+    const show = relevant && S.year !== null && event.y0 <= S.year && (event.y1 === null || S.year <= event.y1);
+    const { ring, link, contact } = eventEls[i];
+    ring.classList.toggle('off', !show);
+    if (contact) contact.classList.toggle('off', !show);
+    if (link) {
+      link.classList.toggle('off', !show);
+      if (show) {
+        const r = routeOf[event.pressure];
+        const [x, y] = routeSection(r, routeProgress(r)).end;
+        link.setAttribute('x1', x); link.setAttribute('y1', y);
+        link.setAttribute('x2', event.c[0]); link.setAttribute('y2', event.c[1]);
+        causes.add(event.pressure);
+      }
+    }
+    const circles = transferEls.get(event.id);
+    if (circles) {
+      circles.forEach(circle => circle.classList.toggle('off', !show));
+      if (show) {
+        const [home, incoming, outgoing] = event.replacement;
+        const start = homeOf[home], phase = routeProgress(routeOf[incoming]);
+        const movement = routeSection(routeOf[outgoing], routeProgress(routeOf[outgoing]));
+        positionCircle(circles[0], movement.end, start.r * 1.25 * (1 - phase));
+        positionCircle(circles[1], start.c, start.r * 1.25 * phase);
+        displaced.add(home);
+      }
+    }
+    if (show) event.routes.forEach(id => related.add(id));
+    return show;
+  });
+  eventsPanel.hidden = active.length === 0;
+  const key = active.map(event => event.id).join(',');
+  if (key !== eventKey) {
+    eventKey = key;
+    eventList.innerHTML = active.map(event => '<li><b>' + esc(event.title) + ' (' + esc(years(event.y0, event.y1)) + ')</b> '
+      + esc(eventKind[event.kind][TR ? 1 : 0]) + ' '
+      + esc(event.note) + (event.url ? ' <a href="' + esc(event.url) + '" rel="noopener">' + L.src + '</a>' : '') + '</li>').join('');
+  }
+  return { related, causes, displaced };
+}
+let sampleKey = '';
+function drawSamples() {
+  const active = D.samples.filter((s, i) => {
+    const show = S.year !== null && inYear(s);
+    sampleEls[i].classList.toggle('off', !show);
+    return show;
+  });
+  samplesPanel.hidden = S.year === null;
+  const key = active.map(s => s.id).join(',');
+  if (key === sampleKey) return;
+  sampleKey = key;
+  sampleEmpty.hidden = active.length > 0;
+  sampleList.innerHTML = active.map(s => '<li><b>' + esc(s.name) + ' (' + esc(years(s.y0, s.y1)) + ')</b> '
+    + esc(s.note) + dois(s.doi) + '</li>').join('');
+}
 function draw(fromFam) {
   svg.classList.toggle('hl', !!S.fam);
   svg.classList.toggle('gen', S.gen);
   const hyp = S.hyp ? homeOf[S.hyp] : null;
+  const { related, causes, displaced } = drawEvents(hyp);
   for (const h of D.homes) {
-    const n = homeEls[h.id], vis = inPer(h);
+    const n = homeEls[h.id], vis = homeInYear(h) && !displaced.has(h.id);
+    if (h.early) {
+      positionCircle(n, homeCenter(h), h.r * 1.25);
+      n.setAttribute('aria-label', earlyAt(h) ? h.early.name : D.fams[h.f - 1] + ': ' + h.hyp);
+    }
     n.classList.toggle('off', !vis);
     n.classList.toggle('on', !!S.fam && h.f === S.fam);
     n.classList.toggle('sel', !!hyp && h.id === hyp.id);
@@ -574,37 +771,46 @@ function draw(fromFam) {
       if (hadFocus) node.focus({ preventScroll: true });
     }
   }
-  $$('.hl-lab', gLab).forEach(t => {
-    // ailenin birden çok site anavatanı olabilir (Moğol): etiket dönemde görünen ilkine gider
-    const h = D.homes.find(x => x.site && x.f === +t.dataset.fam && inPer(x));
-    if (h) { t.setAttribute('x', h.c[0] + h.r * .9); t.setAttribute('y', h.c[1] - h.r * .9); t.dataset.h = h.id; }
-    t.classList.toggle('off', !h || (!!S.fam && +t.dataset.fam !== S.fam));
-  });
-  const shown = new Set();
+  const shown = new Set(), reached = new Set();
   for (const r of D.routes) {
     const h = homeOf[r.h], p = routeEls[r.id];
-    const vis = inPer(r) && (hyp ? r.h === hyp.id : h.site);
+    const progress = routeProgress(r), linked = related.has(r.id);
+    const vis = progress > 0 && (linked || (hyp ? r.h === hyp.id : h.site));
+    const past = S.year !== null && progress === 1 && S.year > (r.y1 ?? r.y0);
     p.classList.toggle('off', !vis);
-    p.classList.toggle('on', !!S.fam && h.f === S.fam);
+    p.classList.toggle('on', linked || (!!S.fam && h.f === S.fam));
+    p.classList.toggle('hl-route--past', past);
+    p.classList.toggle('hl-route--related', linked);
+    p.classList.toggle('hl-route--pressure', causes.has(r.id));
+    const section = routeSection(r, vis ? progress : -1);
+    if (p.getAttribute('d') !== section.d) p.setAttribute('d', section.d);
+    const flow = flowEls[r.id], showFlow = S.year !== null && vis;
+    flow.classList.toggle('off', !showFlow);
+    flow.classList.toggle('on', linked || h.f === S.fam);
+    flow.classList.toggle('hl-flow--arrived', past);
+    if (showFlow) positionCircle(flow, section.end, (past ? 3.5 : 7) * Math.sqrt(V[2] / W));
     if (vis) shown.add(r.id);
+    if (vis && progress === 1) reached.add(r.id);
   }
+  layoutLabels();
+  drawSamples();
   gEnd.textContent = '';
-  if (S.fam) for (const r of D.routes) if (shown.has(r.id) && homeOf[r.h].f === S.fam) {
+  if (S.fam) for (const r of D.routes) if (reached.has(r.id) && homeOf[r.h].f === S.fam && (S.year === null || S.year - (r.y1 ?? r.y0) <= 150)) {
     const t = el('text', { x: r.b[0], y: r.b[1] - 8, class: 'hl-end on', 'data-fam': S.fam, 'text-anchor': 'middle' }, gEnd);
     t.textContent = endName(r.to);
   }
   $$('.hl-gt', gGen).forEach(t => {
-    const vis = t.dataset.r ? shown.has(t.dataset.r) : (inPer(homeOf[t.dataset.h]) && (hyp ? t.dataset.h === hyp.id : homeOf[t.dataset.h].site));
+    const vis = t.dataset.r ? reached.has(t.dataset.r) : (homeInYear(homeOf[t.dataset.h]) && (hyp ? t.dataset.h === hyp.id : homeOf[t.dataset.h].site));
     t.classList.toggle('off', !vis);
   });
   if (fromFam === true) zoomTo(S.fam ? famBox(S.fam) : FULL, 550);
   else if (fromFam === 'hyp' && hyp) ensureHypVisible(hyp);
   // oklar yalnızca seçim ya da görünen ok kümesi değişince çizilir; gecikme görünen adımların sırasına göre
-  const animKey = hyp ? hyp.id + ':' + [...shown].sort().join(',') : '';
+  const animKey = hyp && S.year === null ? hyp.id + ':' + [...shown].sort().join(',') : '';
   if (animKey !== lastAnim) {
     for (const id in routeEls) { const p = routeEls[id]; p.style.transition = p.style.strokeDasharray = p.style.strokeDashoffset = ''; }
     lastAnim = animKey;
-    if (hyp && !still.matches) {
+    if (hyp && S.year === null && !still.matches) {
       const rs = D.routes.filter(r => r.h === hyp.id && shown.has(r.id));
       const steps = [...new Set(rs.map(r => r.n))].sort((a, b) => a - b);
       rs.forEach(r => {
@@ -625,7 +831,8 @@ function draw(fromFam) {
       tabs.innerHTML = hs.map(h => '<button type="button" class="hltab' + (h.site ? ' hltab--site' : '') + '" data-h="' + esc(h.id) + '" aria-pressed="false"><span class="hltab__k" aria-hidden="true"></span>' + esc(h.hyp) + '</button>').join('');
     }
     $$('.hltab', tabs).forEach(b => b.setAttribute('aria-pressed', String(!!hyp && b.dataset.h === hyp.id)));
-    if (hyp && detHyp !== hyp.id) { detHyp = hyp.id; detail(hyp); }
+    const detailKey = hyp ? hyp.id + (earlyAt(hyp) ? ':early' : '') : null;
+    if (hyp && detHyp !== detailKey) { detHyp = detailKey; detail(hyp); }
   } else { tabs.hidden = true; tabs.innerHTML = ''; det.innerHTML = ''; tabsFam = 0; detHyp = null; }
 }
 let tabsFam = 0, detHyp = null, lastAnim = '';
@@ -643,12 +850,6 @@ function pickHyp(id) {
 }
 $$('.maplegend__b').forEach(b => b.addEventListener('click', () => pickFam(+b.dataset.fam)));
 tabs.addEventListener('click', ev => { const b = ev.target.closest('.hltab'); if (b) pickHyp(b.dataset.h); });
-$$('.hlseg__b[data-per]').forEach(b => b.addEventListener('click', () => {
-  stopPlay();
-  S.per = +b.dataset.per;
-  $$('.hlseg__b[data-per]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  draw();
-}));
 const genBtn = $('#hlGen');
 if (genBtn) genBtn.addEventListener('click', ev => { S.gen = !S.gen; ev.currentTarget.setAttribute('aria-pressed', String(S.gen)); draw(); });
 const onMark = ev => {
@@ -659,12 +860,40 @@ const onMark = ev => {
 layer.addEventListener('click', onMark);
 // boş haritaya tıklamak seçimi kaldırır (sürükleme sonrası tıklama yukarıda yakalanır)
 svg.addEventListener('click', ev => { if (S.fam && !ev.target.closest('.hl-home,.hl-ghost,.hl-route')) pickFam(S.fam); });
-// dönemleri sırayla oynat
-function setPer(i) { S.per = i; $$('.hlseg__b[data-per]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.per === i))); draw(); }
-function stepPlay(i) { if (i >= PER.length) { setPer(0); stopPlay(); return; } setPer(i); playT = setTimeout(() => stepPlay(i + 1), 2200); }
-if (playBtn) playBtn.addEventListener('click', () => { if (playT) { stopPlay(); return; } playBtn.setAttribute('aria-pressed', 'true'); playBtn.textContent = playBtn.dataset.stop; stepPlay(1); });
+// Kaydırıcı takvim yıllarını gösterir; ilerleyen oklar tarih aralığından hareketle şematiktir.
+function seek(step) {
+  const next = step === null ? null : yearAt(step);
+  if (step !== null) slider.value = step;
+  slider.setAttribute('aria-valuetext', years(next ?? yearAt(0)));
+  allDates.setAttribute('aria-pressed', String(next === null));
+  yearLabel.textContent = next === null ? allDates.textContent : years(next);
+  if (next !== S.year) { S.year = next; draw(); }
+}
+slider.max = lastStep;
+$('#hlFirstYear').textContent = years(D.timeline.start);
+$('#hlLastYear').textContent = years(D.timeline.end);
+slider.addEventListener('input', () => { stopPlay(); seek(slider.valueAsNumber); });
+allDates.addEventListener('click', () => { stopPlay(); slider.value = 0; seek(null); });
+playBtn.addEventListener('click', () => {
+  if (playT) { stopPlay(); return; }
+  const from = S.year === null || slider.valueAsNumber >= lastStep ? 0 : slider.valueAsNumber;
+  const start = performance.now();
+  const pace = lastStep / 26000;
+  seek(from);
+  playBtn.setAttribute('aria-pressed', 'true');
+  playBtn.textContent = playBtn.dataset.stop;
+  playT = setInterval(() => {
+    const next = Math.min(lastStep, from + Math.floor((performance.now() - start) * pace));
+    seek(next);
+    if (next === lastStep) stopPlay();
+  }, 40);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
+seek(null);
+timebar.hidden = false;
 narrow.addEventListener('change', () => { setFit(); applyView(V); });
 layer.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onMark(ev); } });
 applyView(FULL);
 draw();
+if (document.fonts) document.fonts.ready.then(layoutLabels);
 })();
