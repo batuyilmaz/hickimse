@@ -1423,10 +1423,12 @@ html[data-page="tk"] .load{opacity:1;animation:none}
 .tk-sec{padding-block:clamp(40px,6vw,64px) 0}
 
 html[data-page="sc"] .endzone,
-html[data-page="tk"] .endzone{padding:clamp(40px,6vw,64px) 0 0}
+html[data-page="tk"] .endzone,
+html[data-page="hl"] .endzone{padding:clamp(40px,6vw,64px) 0 0}
 
 html[data-page="sc"] .endzone__in,
-html[data-page="tk"] .endzone__in{width:var(--wrap);margin-inline:auto}
+html[data-page="tk"] .endzone__in,
+html[data-page="hl"] .endzone__in{width:var(--wrap);margin-inline:auto}
 
 .sc-head h1,
 .tk-head h1{font-family:var(--sans);font-size:clamp(2.2rem,5vw,3.6rem);font-weight:600;letter-spacing:-.03em;line-height:1.08;color:var(--ink);overflow-wrap:break-word;hyphens:auto}
@@ -1708,3 +1710,93 @@ button.deriv__f:hover{color:var(--c)}
 .cmp__f .rd{font-size:.84rem;color:var(--ink-2)}
 .sub__form .rd{font-size:.72em}
 .tree .read{font-family:var(--sans);font-size:13.5px;fill:var(--ink-2)}
+
+/* ---- 26. Anavatanlar ve göç yolları ---- */
+.hlseg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.hlseg__b,.hltab,.hlgen__b{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--paper);font-size:.82rem;color:var(--ink-2);transition:border-color 180ms,color 180ms,background-color 180ms}
+.hlseg__b:hover,.hltab:hover,.hlgen__b:hover{border-color:var(--accent);color:var(--ink)}
+.hlseg__b[aria-pressed="true"],.hlgen__b[aria-pressed="true"],.hltab[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-tint);color:var(--ink)}
+.hlgen{margin-left:auto}
+.hlmap .hl-home{cursor:pointer;transition:opacity 250ms}
+.hlmap .hl-ghost{fill:transparent;stroke:var(--c);stroke-width:1.4;stroke-dasharray:5 4;opacity:.45;cursor:pointer;transition:opacity 250ms}
+.hlmap .hl-ghost:hover,.hlmap .hl-ghost:focus-visible,.hlmap .hl-ghost.sel{opacity:1;stroke-width:2}
+.hlmap .hl-ghost.sel{fill:color-mix(in srgb,var(--c) 14%,transparent)}
+.hlmap .hl-route{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;opacity:.85;transition:opacity 250ms}
+.hlmap .hl-lab{font-size:13px;font-weight:600;fill:var(--c);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;pointer-events:none}
+.hlmap .hl-gt{display:none;font-size:10.5px;fill:var(--c);paint-order:stroke;stroke:var(--sheet);stroke-width:3px;pointer-events:none}
+.hlmap.gen .hl-gt{display:inline}
+.hlmap .off{display:none!important}
+.hlmap.hl [data-fam]:not(.on):not(.hl-lab):not(.hl-gt){opacity:.12}
+.hlmap.hl .hl-ghost.on{opacity:.7}
+.hlmap.hl .hl-ghost.on.sel{opacity:1}
+.hlmap.hl .hl-home.on:not(.sel){opacity:.55}
+.hlmap .hl-home:focus-visible,.hlmap .hl-ghost:focus-visible{outline:none;stroke:var(--ink);stroke-width:2}
+.hltabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}
+.hltab{padding-block:6px;text-align:left}
+.hltab__k{flex:none;width:11px;height:11px;border-radius:50%;border:1.5px dashed var(--ink-2)}
+.hltab--site .hltab__k{border:0;background:var(--accent)}
+.hldet{margin-top:20px;max-width:70ch}
+.hldet__t{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:1.15rem}
+.hldet__t .maplegend__dot{flex:none}
+.hldl{display:grid;gap:8px;margin:0}
+.hldl div{display:grid;grid-template-columns:11rem 1fr;gap:12px}
+.hldl dt{color:var(--ink-2);font-size:.9rem}
+.hldl dd{margin:0;overflow-wrap:anywhere}
+.hldl a,.hlroutes a{color:var(--accent);text-underline-offset:.18em}
+.hldet__s{margin:22px 0 8px;font-size:1rem}
+.hlroutes{display:grid;gap:12px;margin:0;padding-left:1.3rem}
+.hlroutes li span{display:block;color:var(--ink-2);font-size:.92rem}
+.hlroutes .hlroutes__src,.hlroutes .hlroutes__n{font-size:.86rem;overflow-wrap:anywhere}
+@media (max-width:600px){
+  .hlmap .hl-lab{display:none}
+  .hlmap .hl-gt{font-size:15px}
+  .hldl div{grid-template-columns:1fr;gap:2px}
+  .hlgen{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.hlmap .hl-route{transition:none}}
+
+/* ---- 27. Anavatanlar haritası: kaydırma ve yakınlaştırma ---- */
+.hlstage{position:relative;overflow:hidden}
+.hlmap{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.hlmap.is-zoomed{cursor:grab;touch-action:none}
+.hlmap.is-panning,.hlmap.is-panning *{cursor:grabbing!important}
+.hlmap:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:0}
+.hlmap path.langmap__land{stroke-width:calc(.5px * var(--zkl,1))}
+.hlmap path.langmap__grat{stroke-width:calc(.6px * var(--zkl,1))}
+.hlmap .hl-ghost{stroke-width:calc(1.4px * var(--zk,1));stroke-dasharray:calc(5px * var(--zk,1)) calc(4px * var(--zk,1))}
+.hlmap .hl-ghost:hover,.hlmap .hl-ghost:focus-visible,.hlmap .hl-ghost.sel{stroke-width:calc(2px * var(--zk,1))}
+.hlmap .hl-home:focus-visible,.hlmap .hl-ghost:focus-visible{stroke-width:calc(2px * var(--zk,1))}
+.hlmap .hl-route{stroke-width:calc(1.8px * var(--zk,1));cursor:pointer}
+.hlmap .hl-route:hover{opacity:1;stroke-width:calc(2.4px * var(--zk,1))}
+.hlmap .hl-lab{font-size:calc(13px * var(--zkt,1));stroke-width:calc(3px * var(--zkt,1))}
+.hlmap .hl-gt{font-size:calc(10.5px * var(--zkt,1));stroke-width:calc(3px * var(--zkt,1))}
+.hlctrl{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:var(--r-s);background:color-mix(in srgb,var(--paper) 92%,transparent);overflow:hidden}
+html:not(.js) .hlctrl{display:none}
+.hlctrl__b{display:grid;place-items:center;width:36px;height:36px;padding:0;color:var(--ink-2);transition:color 180ms,background-color 180ms}
+.hlctrl__b+.hlctrl__b{border-top:1px solid var(--line)}
+.hlctrl__b:hover:not(:disabled){color:var(--accent);background:var(--accent-tint)}
+.hlctrl__b:focus-visible{position:relative;z-index:1;outline:2px solid var(--accent);outline-offset:-2px;border-radius:0}
+.hlctrl__b:disabled{opacity:.34;cursor:default}
+.hlctrl__b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hlpeek{position:absolute;left:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 68px);padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:color-mix(in srgb,var(--paper) 92%,transparent);color:var(--ink);font-size:.8rem;line-height:1.35;pointer-events:none}
+.hlpeek__dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.hlpeek__t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hlhint{position:absolute;right:10px;top:10px;z-index:2;max-width:calc(100% - 20px);padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:color-mix(in srgb,var(--paper) 92%,transparent);color:var(--ink-2);font-size:.78rem;line-height:1.3;pointer-events:none}
+@media (max-width:600px){
+  .hlmap.show-labs .hl-lab{display:inline}
+  .hlmap .hl-gt{font-size:calc(15px * var(--zkt,1))}
+  .hlctrl{right:8px;bottom:8px}
+  .hlctrl__b{width:34px;height:34px}
+  .hlpeek{left:8px;bottom:8px;max-width:calc(100% - 60px);font-size:.76rem}
+  .hlhint{right:8px;top:8px;max-width:calc(100% - 16px)}
+}
+@media (prefers-reduced-motion:reduce){.hlctrl__b{transition:none}}
+@media print{.hlctrl,.hlpeek,.hlhint{display:none!important}}
+
+/* ---- 28. Anavatanlar: yol ucu adları, oynat, mobilde yüksek harita ---- */
+.hlmap .hl-end{font-size:calc(11.5px * var(--zkt,1));fill:var(--ink-2);paint-order:stroke;stroke:var(--sheet);stroke-width:calc(3px * var(--zkt,1));pointer-events:none}
+.hlseg__b--play{color:var(--accent)}
+@media (max-width:600px){
+  .hlmap{aspect-ratio:1/1}
+  .hlmap .hl-end{font-size:calc(17px * var(--zkt,1))}
+}
