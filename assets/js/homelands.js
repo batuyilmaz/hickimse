@@ -78,7 +78,7 @@ const layerNames = [
   ['model','Site model','Site modeli',true], ['routes','Routes','Göç yolları',true],
   ['areas','Distribution','Dağılım',true], ['events','Interactions','Etkileşimler',true],
   ['rings','Other hypotheses','Diğer hipotezler',false], ['samples','DNA samples','DNA örnekleri',false],
-  ['culture','Archaeological context','Arkeolojik bağlam',false], ['terrain','Schematic terrain','Şematik topoğrafya',false],
+  ['culture','Archaeological context','Arkeolojik bağlam',true], ['terrain','Schematic terrain','Şematik topoğrafya',false],
   ['borders','Modern borders','Günümüz sınırları',false]
 ];
 for (const [key,en,tr,enabled] of layerNames) {
@@ -238,7 +238,7 @@ function updateLayers(hyp) {
   cultureMarks.classList.toggle('off',!layerState.culture);
   const names = new Set();
   for (const {r,text} of contexts) {
-    const visible = (hyp ? r.h===hyp.id : homeOf[r.h].site) && inYear(r) && !names.has(text.textContent);
+    const visible = (hyp ? r.h===hyp.id : homeOf[r.h].site) && S.year!==null && S.year>=r.y0 && S.year<=(r.y1??r.y0)+600 && !names.has(text.textContent);
     text.classList.toggle('off',!visible);
     if (visible) names.add(text.textContent);
   }
@@ -413,6 +413,12 @@ function layoutLabels() {
       if (progress <= 0 || (progress === 1 && S.year !== route.y1)) continue;
       anchors.set(home.f, { home, route, point: routeSection(route, progress).end, r: 0 });
     }
+    // Göçünü bitiren aile haritadan kaybolmaz: adı en son vardığı yerde kalır.
+    for (const route of [...D.routes].sort((a,b)=>(b.y1??b.y0??-1e9)-(a.y1??a.y0??-1e9))) {
+      const home = homeOf[route.h], end = route.y1 ?? route.y0;
+      if (!home.site || !layerState.model || anchors.has(home.f) || (S.fam && S.fam !== home.f) || end === null || end > S.year) continue;
+      anchors.set(home.f, { home, route, point: route.b, r: 0 });
+    }
   }
   const clamp = (value, lo, hi) => Math.min(Math.max(value, lo), hi);
   for (const [f, {group, line, dot, text}] of labels) {
@@ -423,8 +429,8 @@ function layoutLabels() {
     group.classList.remove('off');
     group.dataset.h = home.id;
     group.dataset.r = route?.id || '';
-    const name = earlyAt(home) ? home.early.name :
-      home.proto && S.year!==null && S.year<routeOf.aa_misir.y1 ? home.proto : D.fams[f - 1];
+    const proto = D.proto[f];
+    const name = proto && S.year !== null && S.year < proto[0] ? proto[1] : D.fams[f - 1];
     if (text.textContent !== name) text.textContent = name;
     text.setAttribute('x', 0);
     text.setAttribute('y', 0);
@@ -1171,7 +1177,7 @@ function syncAddress() {
 function seek(step) {
   const next = step === null ? null : yearAt(step);
   if (S.fam===5 && homeOf[S.hyp]?.site && next!==null) {
-    S.hyp = next<homeOf.mo_mancurya.y0 ? 'hk_mogol' : 'mo_mancurya';
+    S.hyp = 'hk_mogol';
   }
   if (step !== null) slider.value = step;
   slider.classList.toggle('is-neutral', next === null);
