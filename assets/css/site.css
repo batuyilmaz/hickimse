@@ -1855,7 +1855,8 @@ html:not(.js) .hlctrl{display:none}
 .matrix .fam th{scroll-margin-top:88px}
 .hltime__range.is-neutral{appearance:none;background:transparent}
 .hltime__range.is-neutral::-webkit-slider-runnable-track{height:5px;background:var(--line);border-radius:8px}
-.hltime__range.is-neutral::-webkit-slider-thumb{appearance:none;opacity:0}
+/* görünmez ama boyutlu: boyutsuz düğmede çubuğa tıklama ve sürükleme çalışmıyor */
+.hltime__range.is-neutral::-webkit-slider-thumb{appearance:none;opacity:0;width:18px;height:18px;margin-top:-6.5px}
 .hltime__range.is-neutral::-moz-range-track{height:5px;background:var(--line);border-radius:8px}
 .hltime__range.is-neutral::-moz-range-progress{background:transparent}
 .hltime__range.is-neutral::-moz-range-thumb{opacity:0}
@@ -1875,8 +1876,11 @@ html:not(.js) .hlctrl{display:none}
 /* 33. Atlas */
 .hlbox{position:relative;container-type:inline-size}
 .hlstage{background:var(--sheet)}
-.hlmap{height:min(77.78cqw, max(330px, 100dvh - 260px));width:100%}
-.hlmap path.langmap__land{stroke:transparent}
+/* Haritanın oranı korunur: kutu haritadan genişse yanlarda verinin bittiği düz kenar görünmesin */
+.hlmap{display:block;width:min(100%, calc(max(330px, 100dvh - 260px) * 810 / 630));height:auto;aspect-ratio:810/630;margin-inline:auto;background:var(--sheet)}
+.hlbox:not(.clean) .hlstage{background:var(--paper)}
+/* Sınır çizgisi kapalıyken kara ile deniz yalnız renkle ayrılır */
+.hlmap path.langmap__land{fill:color-mix(in srgb,var(--ink) 14%,var(--sheet));stroke:transparent}
 .hlmap.borders path.langmap__land{stroke:color-mix(in srgb,var(--ink) 11%,transparent)}
 .atlasbar:not([hidden]),.atlasbar details[open]>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .atlasbar{padding:6px 14px;border-bottom:1px solid var(--line);font-size:.83rem;background:var(--paper);color:var(--ink-2)}
