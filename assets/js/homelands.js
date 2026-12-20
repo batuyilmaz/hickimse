@@ -13,18 +13,20 @@ const stage = $('#hlStage') || svg.parentElement;
 const btnIn = $('#hlZin'), btnOut = $('#hlZout'), btnReset = $('#hlReset');
 const peekEl = $('#hlPeek'), hintEl = $('#hlHint'), liveEl = $('#hlLive');
 const VB = svg.viewBox.baseVal;
-const W = VB.width || 1000, H = VB.height || 640, AR = W / H;
-const FULL = [0, 0, W, H], MAX_Z = 8;
+const W = VB.width || 1000, H = VB.height || 640;
+const FULL = [75, 0, 810, 630], FW = FULL[2], AR = FW / FULL[3], MAX_Z = 8;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
 const timebar = $('#hlTimebar'), slider = $('#hlYear'), yearLabel = $('#hlYearLabel');
 const playBtn = $('#hlPlay'), allDates = $('#hlAllDates');
-const samplesPanel = $('#hlSamples'), sampleList = $('#hlSampleList'), sampleEmpty = $('#hlSampleEmpty');
+const samplesPanel = $('#hlSamples'), sampleList = $('#hlSampleList');
+const timeDetails = $('#hlTimeDetails'), ringList = $('#hlRingList'), cogLinks = $('#hlCogLinks');
 const eventsPanel = $('#hlEvents'), eventList = $('#hlEventList');
 const homeOf = Object.fromEntries(D.homes.map(h => [h.id, h]));
 const routeOf = Object.fromEntries(D.routes.map(r => [r.id, r]));
 const S = { fam: 0, hyp: null, year: null, gen: false };
+const familyKeys = ['all', 'afroasyatik', 'hint-anadolu', 'ural', 'turk', 'mogol', 'bask', 'tirsen', 'nah'];
 let V = FULL.slice();
 
 // ---- tarih biçimi ----
@@ -47,6 +49,7 @@ const earlyAt = h => !!h.early && S.year !== null && h.early.y0 <= S.year && S.y
 const homeInYear = h => inYear(h) || earlyAt(h);
 function homeCenter(h) {
   if (!earlyAt(h)) return h.c;
+  if (!h.early.route) return h.early.c ?? h.c;
   const route = routeOf[h.early.route];
   return routeSection(route, routeProgress(route)).end;
 }
@@ -69,6 +72,159 @@ for (let f = 1; f <= 8; f++) {
   const mk = el('marker', { id: 'hla' + f, viewBox: '0 0 10 10', refX: '7', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, defs);
   el('path', { d: 'M1 1L9 5L1 9z', style: 'fill:var(--f' + f + ')' }, mk);
 }
+const box = $('.hlbox'), bar = $('#atlasBar'), dateBadge = $('#atlasDate');
+const layerState = {};
+const layerNames = [
+  ['model','Site model','Site modeli',true], ['routes','Routes','Göç yolları',true],
+  ['areas','Distribution','Dağılım',true], ['events','Interactions','Etkileşimler',true],
+  ['rings','Other hypotheses','Diğer hipotezler',false], ['samples','DNA samples','DNA örnekleri',false],
+  ['culture','Archaeological context','Arkeolojik bağlam',false], ['terrain','Schematic terrain','Şematik topoğrafya',false],
+  ['borders','Modern borders','Günümüz sınırları',false]
+];
+for (const [key,en,tr,enabled] of layerNames) {
+  const label = document.createElement('label'), input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = enabled;
+  input.dataset.layer = key;
+  layerState[key] = enabled;
+  label.append(input, ' ' + hkT(en,tr));
+  $('#options').append(label);
+  input.onchange = () => {
+    layerState[key] = input.checked;
+    if (!input.checked && key === 'rings' && S.hyp && !homeOf[S.hyp].site) selectFamily(S.fam);
+    draw();
+    syncAddress();
+  };
+}
+for (const panel of $$('details',bar)) panel.ontoggle = () => {
+  if (panel.open) for (const other of $$('details',bar)) if (other !== panel) other.open = false;
+};
+document.addEventListener('click', e => {
+  if (!bar.contains(e.target)) for (const menu of $$('details',bar)) menu.open = false;
+});
+const terrain = el('g',{class:'atlas-geo'},layer);
+const areas = el('g',{class:'atlas-areas'},layer);
+const clip = el('clipPath',{id:'atlasLand'},defs);
+el('path',{d:$('.langmap__land',svg).getAttribute('d')},clip);
+areas.setAttribute('clip-path','url(#atlasLand)');
+const features = [
+  ['Urals','Urallar',505,158,'M524 112L502 154 500 189 499 216 493 251'],
+  ['Altai','Altay',650,233,'M625 228L645 241 663 244 685 255'],
+  ['Caucasus','Kafkasya',379,307,'M374 290L399 310 426 334'],
+  ['Zagros','Zagros',417,395,'M400 365L409 393 433 424 468 453'],
+  ['Lake Baikal','Baykal Gölü',765,161,'M719.7 194.3Q734 173 726.3 146.7',true],
+  ['Danube','Tuna',268,240,'M240 188L258 190 272 210 285 220 273 242 277 246 289 261 316 273 325 265 329 269',true],
+  ['Volga','Volga',435,230,'M384 175L396 182 412 175 430 198 453 202 454 230 419 260 433 290',true],
+  ['Nile','Nil',270,454,'M245 529L262 510 278 490 251 488 263 458 284 448 279 419 289 395 291 387',true],
+  ['Black Sea','Karadeniz',328,296],['Caspian','Hazar',438,329]
+];
+for (const [en,tr,x,y,d,river] of features) {
+  if (d && river) el('path',{d,class:'river'},terrain);
+  else if (d) for (const width of [23,15,9,4]) el('path',{d,class:'ridge','stroke-width':width,'clip-path':'url(#atlasLand)'},terrain);
+  el('text',{x,y},terrain).textContent = hkT(en,tr);
+}
+const routeAreas = new Map();
+function footprint(family) {
+  return el('path',{fill:'url(#hlg'+family+')',d:'M-1 0Q-.75 -.9 -.23 -.73Q.34 -1.2 .9 -.42Q1.2 .2 .56 .62Q-.12 1.15 -.59 .62Q-1.1 .46 -1 0'},areas);
+}
+function placeArea(node,[x,y],radius,angle=0,opacity=1) {
+  node.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+') scale('+radius+' '+radius*.76+')');
+  node.setAttribute('opacity',opacity);
+}
+const historyMarks = el('g',{class:'atlas-history'},layer);
+const cultureMarks = el('g',{class:'atlas-culture'},layer);
+const contexts = D.routes.filter(r=>r.cult && r.y0 !== null).map(r=>{
+  const text = el('text',{x:r.b[0]+4,y:r.b[1]+13},cultureMarks);
+  text.textContent = r.cult.split(' (')[0];
+  return {r,text};
+});
+// Dates and directions come from named interactions, never proximity alone.
+const forcedRoutes = {
+  uralic_pressure:['hk_ural_fenno','hk_ural_ugor'],
+  samoyed:['hk_ural_samoyed'],
+  tyrsenian_pressure:['hk_tirsen_etruria','hk_tirsen_limni'],
+  caucasus:['hk_nah_kuzey'],
+  ukraine:['hk_bask_bati']
+};
+const encounters = D.events.map(event=>{
+  const icon = el('text',{x:event.c[0],y:event.c[1]+4,'text-anchor':'middle',fill:'var(--ink)','font-size':13},historyMarks);
+  icon.textContent = event.battle ? '⚔' : '';
+  const pair = {balkan_pressure:[7,2],clusium:[7,2],sogdia:[2,4],manzikert:[2,4],volga_bulgar:[4,5],kadesh:[1,2],afro_pia_contact:[2,1],etruria_contact:[2,7]}[event.id];
+  const branches = (forcedRoutes[event.id] || []).map(id=>({
+    route:routeOf[id],incoming:footprint(2),outgoing:footprint(homeOf[routeOf[id].h].f),
+    arrow:el('line',{stroke:'var(--f2)','stroke-width':2,'stroke-dasharray':'4 3','marker-end':'url(#hla2)'},historyMarks)
+  }));
+  return {icon,branches,fields:pair?.map(footprint)};
+});
+function eventFrame(event,i,show) {
+  const {icon,fields,branches} = encounters[i];
+  for (const {route,incoming,outgoing,arrow} of branches) {
+    const active = show && inYear(route);
+    for (const node of [incoming,outgoing,arrow]) node.classList.toggle('off',!active);
+    if (!active) continue;
+    const p = routeProgress(route);
+    const [x,y] = event.id==='caucasus' ? routeSection(route,p).end : route.a;
+    const source = event.pressure ? routeOf[event.pressure].b : [x,y+55];
+    const phase = (S.year-event.y0)/(event.y1-event.y0);
+    const distance = Math.max(1,Math.hypot(source[0]-x,source[1]-y));
+    const gap = (1-phase)*Math.min(distance,65)+10;
+    const sx = x+(source[0]-x)*gap/distance, sy = y+(source[1]-y)*gap/distance;
+    placeArea(incoming,[sx,sy],17+phase*20);
+    placeArea(outgoing,routeSection(route,p).end,27-p*9);
+    for (const [key,value] of Object.entries({x1:sx,y1:sy,x2:x,y2:y})) arrow.setAttribute(key,value);
+  }
+  icon.classList.toggle('off',!show);
+  if (!fields) return;
+  const end = event.y1 ?? event.y0 + 80;
+  const active = show && S.year <= end;
+  fields.forEach(node=>node.classList.toggle('off',!active));
+  if (!active) return;
+  const t = Math.min(1,(S.year-event.y0)/(end-event.y0));
+  const [x,y] = event.c;
+  if (event.id === 'clusium') {
+    placeArea(fields[0],event.c,22,0,1-t);
+    placeArea(fields[1],event.c,22,0,t);
+  } else {
+    if (event.north) {
+      const [origin,target] = event.contact;
+      const points = [origin,event.c,target];
+      const part = t<.5 ? 0 : 1;
+      const tip = points[part].map((v,j)=>v+(points[part+1][j]-v)*(2*t-part));
+      eventEls[i].contact.setAttribute('points',points.slice(0,part+1).concat([tip]).join(' '));
+      placeArea(fields[0],[target[0],target[1]-8*t],30-9*t);
+      placeArea(fields[1],tip,16+12*t);
+      return;
+    }
+    if (event.id==='balkan_pressure') {
+      placeArea(fields[0],event.c,22-6*t);
+      placeArea(fields[1],routeSection(routeOf.hi_yunan,routeProgress(routeOf.hi_yunan)).end,14+13*t);
+      return;
+    }
+    const balanced = ['kadesh','etruria_contact','sogdia'].includes(event.id);
+    const shift = balanced ? 0 : t*8;
+    placeArea(fields[0],[x-8-shift,y-5],25-shift,25);
+    placeArea(fields[1],[x+16-12*t,y+6],18+shift,25);
+  }
+}
+function updateLayers(hyp) {
+  svg.classList.toggle('borders',layerState.borders);
+  terrain.classList.toggle('off',!layerState.terrain);
+  areas.classList.toggle('off',!layerState.areas || S.year===null || !layerState.model);
+  gTransfer.classList.toggle('off',!layerState.areas || !layerState.model);
+  gRoute.classList.toggle('off',!layerState.routes);
+  gFlow.classList.toggle('off',!layerState.routes);
+  gEnd.classList.toggle('off',!layerState.routes);
+  gSamples.classList.toggle('off',!layerState.samples);
+  $('#hlRingKey').hidden = !layerState.rings;
+  cultureMarks.classList.toggle('off',!layerState.culture);
+  const names = new Set();
+  for (const {r,text} of contexts) {
+    const visible = (hyp ? r.h===hyp.id : homeOf[r.h].site) && inYear(r) && !names.has(text.textContent);
+    text.classList.toggle('off',!visible);
+    if (visible) names.add(text.textContent);
+  }
+}
+
 const gGhost = el('g', { class: 'hl-ghosts' }, layer), gHome = el('g', { class: 'hl-homes' }, layer);
 const gTransfer = el('g', { class: 'hl-dynamics', 'aria-hidden': 'true' }, layer);
 const gRoute = el('g', { class: 'hl-routes' }, layer), gFlow = el('g', { class: 'hl-dynamics', 'aria-hidden': 'true' }, layer);
@@ -78,16 +234,18 @@ const gSamples = el('g', { class: 'hl-samples', 'aria-hidden': 'true' }, layer);
 const sampleEls = D.samples.map(s => el('circle', { cx: s.c[0], cy: s.c[1], r: 4, class: 'hl-sample off' }, gSamples));
 const endName = s => s.split(' (')[0];
 let playT = 0;
-function stopPlay() {
+function stopPlay(updateAddress = true) {
   if (!playT) return;
   clearInterval(playT);
   playT = 0;
   playBtn.setAttribute('aria-pressed', 'false');
   playBtn.textContent = playBtn.dataset.play;
+  if (updateAddress) syncAddress();
 }
 const short = y => y.split(/[;(]/)[0].trim().slice(0, 34);
 
-const homeEls = {}, labels = new Map();
+const homeEls = {}, labels = new Map(), rings = [];
+const gRingLabels = el('g', { class: 'hl-ringlabels', 'aria-hidden': 'true' }, gLab);
 for (const h of D.homes) {
   const name = D.fams[h.f - 1] + ': ' + h.hyp;
   if (h.site) {
@@ -101,7 +259,20 @@ for (const h of D.homes) {
       labels.set(h.f, { group, line, dot, text });
     }
   } else {
-    homeEls[h.id] = el('circle', { cx: h.c[0], cy: h.c[1], r: h.r, class: 'hl-ghost', 'data-fam': h.f, 'data-h': h.id, tabindex: '0', role: 'button', 'aria-label': name }, gGhost);
+    const number = rings.length + 1;
+    homeEls[h.id] = el('circle', { cx: h.c[0], cy: h.c[1], r: h.r, class: 'hl-ghost', 'data-fam': h.f, 'data-h': h.id, tabindex: '0', role: 'button', 'aria-label': number + '. ' + name }, gGhost);
+    const mark = el('g', { class: 'hl-ringmark', 'data-fam': h.f }, gRingLabels);
+    const leader = el('line', { class: 'hl-ringline' }, mark);
+    const badge = el('text', { class: 'hl-ringnum', 'text-anchor': 'middle', 'dominant-baseline': 'central' }, mark);
+    badge.textContent = number;
+    mark.dataset.h = h.id;
+    rings.push({ h, mark, leader, badge });
+    const item = document.createElement('li'), button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.h = h.id;
+    button.textContent = name;
+    item.appendChild(button);
+    ringList.appendChild(item);
   }
   if (h.y) { const t = el('text', { x: h.c[0], y: h.c[1] + 4, class: 'hl-gt', 'data-fam': h.f, 'data-h': h.id, 'text-anchor': 'middle' }, gGen); t.textContent = short(h.y); }
 }
@@ -118,8 +289,47 @@ for (const r of D.routes) {
   const p = el('path', { d: c.d, class: 'hl-route', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'marker-end': 'url(#hla' + h.f + ')' }, gRoute);
   routeEls[r.id] = p;
   routeCurves[r.id] = c;
+  if (h.site) routeAreas.set(r.id,footprint(h.f));
   flowEls[r.id] = el('circle', { class: 'hl-flow off', 'data-fam': h.f, 'data-r': r.id }, gFlow);
   if (r.y) { const t = el('text', { x: c.mid[0].toFixed(1), y: (c.mid[1] - 5).toFixed(1), class: 'hl-gt', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'text-anchor': 'middle' }, gGen); t.textContent = short(r.y); }
+}
+
+// Schematic pressure fields use the model's existing dated endpoints.
+const front = el('g',{class:'atlas-history atlas-front'},layer);
+const steppeFields = [2,4,5].map(footprint);
+const vectors = [2,5,4].map(f=>el('line',{stroke:'var(--f'+f+')','stroke-dasharray':'4 3','stroke-width':2,'marker-end':'url(#hla'+f+')'},front));
+const frontNames = [2,4,5].map(f=>el('text',{'text-anchor':'middle',class:'hl-lab','data-fam':f},front));
+function steppe(hyp) {
+  const year = S.year;
+  const visible = layerState.model && layerState.events && year>=-2000 && year<=400 &&
+    year!==null && (!hyp || (hyp.site && [2,4,5].includes(hyp.f)));
+  front.classList.toggle('off',!visible);
+  steppeFields.forEach(node=>node.classList.toggle('off',!visible));
+  if (!visible) return;
+  const outward = routeOf.hk_turk_dogu, back = routeOf.tr_bati;
+  const east = routeProgress(outward), west = Math.max(0,routeProgress(back));
+  const [x,y] = year<-200 ? routeSection(outward,east).end : routeSection(back,west).end;
+  const [a,b] = routeOf.hi_sintasta.b;
+  const [u,v] = homeOf.mo_makro.c;
+  const squeeze = Math.min(1,Math.max(0,(year+1000)/792));
+  const retreat = Math.min(1,Math.max(0,(year+400)/800));
+  const left = a + (back.a[0]-a-47)*east*(1-retreat);
+  const right = u - (u-back.a[0]-28)*Math.min(1,Math.max(0,(year+208)/160));
+  placeArea(steppeFields[0],[left,b],48-21*retreat,0,1-.65*retreat);
+  placeArea(steppeFields[1],[x,y],36-18*squeeze+26*west,-8);
+  placeArea(steppeFields[2],[right,v],year<-208?0:26+18*west);
+  const lines = [[left,b,x,y],[right,v,x,y],[x,y,left,b]];
+  vectors.forEach((line,i)=>{
+    line.classList.toggle('off',i===0 ? year>=-200 : year<(i===1?-208:-200));
+    ['x1','y1','x2','y2'].forEach((k,j)=>line.setAttribute(k,lines[i][j]));
+  });
+  const names = [[left,b+43,hkT('Indo-Iranian','Hint-İran')],[x,y-30,hkT('Turkic','Türk')],[right,v-38,hkT('Macro-Mongolic','Makro-Moğol')]];
+  frontNames.forEach((node,i)=>{
+    node.setAttribute('x',names[i][0]);
+    node.setAttribute('y',names[i][1]);
+    node.textContent = i===2 && year<-208 ? '' : names[i][2];
+    node.classList.toggle('off',i===1 && (year<-1000 || year>-200) || i===2 && year< -208);
+  });
 }
 
 const eventEls = D.events.map(event => ({
@@ -139,48 +349,38 @@ const transferEls = new Map(D.events.filter(event => event.replacement).map(even
 // ---- kamera: kaydırma ve yakınlaştırma ----
 let anim = 0, animTarget = null, liveTimer = 0, keyFocus = false;
 
-// dar ekranda harita daha yüksek: viewBox yanlardan kırpılır (slice), kırpılan yan kaydırılarak görülür
-const narrow = matchMedia('(max-width:600px)');
-function setFit() { svg.setAttribute('preserveAspectRatio', narrow.matches ? 'xMidYMid slice' : 'xMidYMid meet'); }
-setFit();
-function cropK() { const r = svg.getBoundingClientRect(); if (!narrow.matches || !r.width || !r.height) return 1; return Math.min(1, (r.width / r.height) / AR); }
-const canPan = b => b[2] < W - 0.5 || cropK() < 0.99;
-const offFull = b => b[2] < W - 0.5 || Math.abs(b[0] - FULL[0]) > 0.5 || Math.abs(b[1] - FULL[1]) > 0.5;
+const canPan = b => b[2] < FW - 0.5;
+const offFull = b => canPan(b) || Math.abs(b[0] - FULL[0]) > 0.5 || Math.abs(b[1] - FULL[1]) > 0.5;
 function clampBox(b) {
-  let w = Math.min(W, Math.max(W / MAX_Z, b[2]));
-  let h = w / AR;
-  if (h > H) { h = H; w = h * AR; }
-  const m = w * (1 - cropK()) / 2;
-  const x = Math.min(Math.max(b[0], -m), W - w + m);
+  const w = Math.min(FW, Math.max(FW / MAX_Z, b[2]));
+  if (w >= FW) return FULL.slice();
+  const h = w / AR;
+  const x = Math.min(Math.max(b[0], 0), W - w);
   const y = Math.min(Math.max(b[1], 0), H - h);
   return [x, y, w, h];
 }
 function svgRect() {
-  const r = svg.getBoundingClientRect();
-  let w = r.width, h = r.height, x = r.left, y = r.top;
-  if (w > 0 && h > 0) {
-    if ((w / h > AR) !== narrow.matches) { w = h * AR; x += (r.width - w) / 2; }
-    else { h = w / AR; y += (r.height - h) / 2; }
-  }
-  return { x, y, w, h };
+  const r = svg.getBoundingClientRect(), w = Math.min(r.width, r.height * AR), h = w / AR;
+  return { x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, w, h };
 }
 function announceZoom() {
   if (!liveEl) return;
   clearTimeout(liveTimer);
   liveTimer = setTimeout(() => {
-    const z = W / (animTarget || V)[2];
+    const z = FW / (animTarget || V)[2];
     liveEl.textContent = z <= 1.02
       ? (TR ? 'Tam harita görünümü' : 'Full map view')
       : (TR ? 'Yakınlaştırma ' + z.toFixed(1).replace('.', ',') + '×' : 'Zoom ' + z.toFixed(1) + '×');
   }, 240);
 }
 function layoutLabels() {
-  const width = V[2] * cropK(), scale = V[2] / W, gap = 11 * scale;
-  const left = V[0] + (V[2] - width) / 2, right = left + width;
+  const width = V[2], scale = width / FW, gap = 11 * scale;
+  const left = V[0], right = left + width;
   const top = V[1], bottom = top + V[3], placed = [];
   const anchors = new Map();
   for (const h of D.homes) {
     if (!h.site || (S.fam && S.fam !== h.f) || homeEls[h.id].classList.contains('off')) continue;
+    if (anchors.has(h.f) && h.id !== S.hyp) continue;
     anchors.set(h.f, { home: h, point: homeCenter(h), r: h.r });
   }
   if (S.year !== null) {
@@ -188,7 +388,7 @@ function layoutLabels() {
       const home = homeOf[route.h];
       if (anchors.has(home.f) || (S.fam && S.fam !== home.f) || routeEls[route.id].classList.contains('off')) continue;
       const progress = routeProgress(route);
-      if (progress <= 0 || progress >= 1) continue;
+      if (progress <= 0 || (progress === 1 && S.year !== route.y1)) continue;
       anchors.set(home.f, { home, route, point: routeSection(route, progress).end, r: 0 });
     }
   }
@@ -201,7 +401,8 @@ function layoutLabels() {
     group.classList.remove('off');
     group.dataset.h = home.id;
     group.dataset.r = route?.id || '';
-    const name = earlyAt(home) ? home.early.name : D.fams[f - 1];
+    const name = earlyAt(home) ? home.early.name :
+      home.proto && S.year!==null && S.year<routeOf.aa_misir.y1 ? home.proto : D.fams[f - 1];
     if (text.textContent !== name) text.textContent = name;
     text.setAttribute('x', 0);
     text.setAttribute('y', 0);
@@ -213,6 +414,12 @@ function layoutLabels() {
       [x - pad - box.width, y + gap], [x - box.width / 2, y - pad - box.height], [x - box.width / 2, y + pad],
       [x + 2 * pad, y - box.height / 2], [x - 2 * pad - box.width, y - box.height / 2],
     ];
+    for (let j=1; j<=5; j++) {
+      const dy = j*(box.height+gap);
+      for (const lx of [x-box.width/2,x+pad,x-pad-box.width]) {
+        points.push([lx,y+dy],[lx,y-dy-box.height]);
+      }
+    }
     const rect = points.map(([a, b]) => {
       const lx = clamp(a, left + margin, right - margin - box.width);
       const ly = clamp(b, top + margin, bottom - margin - box.height);
@@ -232,15 +439,36 @@ function layoutLabels() {
     dot.setAttribute('cy', y);
     dot.setAttribute('r', 2.5 * scale);
   }
+  for (const {h, mark, leader, badge} of rings) {
+    const [x, y] = h.c, r = h.r;
+    const visible = !homeEls[h.id].classList.contains('off') && x >= left && x <= right && y >= top && y <= bottom;
+    mark.classList.toggle('off', !visible);
+    mark.classList.toggle('on', S.fam === h.f);
+    if (!visible) continue;
+    const pad = (innerWidth<=600 ? 16 : 11) * scale;
+    const offsets = [[.72, -.72], [.72, .72], [-.72, .72], [-.72, -.72], [0, -1], [0, 1], [-1, 0], [1, 0]];
+    const positions = [r, r + 22 * scale, r + 44 * scale].flatMap(distance =>
+      offsets.map(([dx, dy]) => [clamp(x + distance * dx, left + pad, right - pad), clamp(y + distance * dy, top + pad, bottom - pad)]));
+    const position = positions
+      .find(([px, py]) => !placed.some(box => px + pad > box[0] && px - pad < box[2] && py + pad > box[1] && py - pad < box[3]));
+    if (!position) { mark.classList.add('off'); continue; }
+    const [px, py] = position;
+    placed.push([px - pad, py - pad, px + pad, py + pad]);
+    badge.setAttribute('x', px);
+    badge.setAttribute('y', py);
+    leader.setAttribute('x1', x);
+    leader.setAttribute('y1', y);
+    leader.setAttribute('x2', px);
+    leader.setAttribute('y2', py);
+  }
 }
 function applyView(box) {
   V = clampBox(box);
   svg.setAttribute('viewBox', V.map(n => n.toFixed(2)).join(' '));
-  const z = W / V[2];
+  const z = FW / V[2];
   const zoomed = z > 1.01;
   const maxxed = z >= MAX_Z - 0.02;
   svg.classList.toggle('is-zoomed', zoomed);
-  svg.classList.toggle('show-labs', z >= 1.8);
   svg.style.setProperty('--zk', (1 / Math.pow(z, 0.85)).toFixed(3));
   svg.style.setProperty('--zkt', (1 / Math.pow(z, 0.82)).toFixed(3));
   svg.style.setProperty('--zkl', (1 / Math.pow(z, 0.9)).toFixed(3));
@@ -279,7 +507,7 @@ function zoomTo(box, dur = 520) {
 }
 function zoomAround(factor, cx, cy, animate) {
   const base = (animate && cx == null && animTarget) ? animTarget : V;
-  const targetW = Math.min(W, Math.max(W / MAX_Z, base[2] / factor));
+  const targetW = Math.min(FW, Math.max(FW / MAX_Z, base[2] / factor));
   if (Math.abs(targetW - base[2]) < 0.05) return false;
   const targetH = targetW / AR;
   let fx = 0.5, fy = 0.5;
@@ -307,12 +535,12 @@ function famBox(f) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y, r = 0) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
   D.homes.filter(h => h.f === f).forEach(h => add(h.c[0], h.c[1], h.r * 1.25));
+  D.homes.filter(h=>h.f===f && h.early?.c).forEach(h=>add(...h.early.c,h.r));
   D.routes.filter(r => homeOf[r.h].f === f).forEach(r => { add(...r.a); add(...r.b); if (r.m) add(...r.m); });
   if (!Number.isFinite(x0)) return FULL.slice();
   const pad = 60;
   let w = Math.max(x1 - x0 + 2 * pad, 260), h = Math.max(y1 - y0 + 2 * pad, 260 / AR);
   if (w / h > AR) h = w / AR; else w = h * AR;
-  w = Math.max(w, (x1 - x0 + 2 * pad) / cropK()); h = w / AR;  // dar ekranda yanlar kırpılır
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return clampBox([cx - w / 2, cy - h / 2, w, h]);
 }
@@ -328,13 +556,12 @@ function hypBox(h) {
   const pad = 55;
   let w = Math.max(x1 - x0 + 2 * pad, 240), hgt = Math.max(y1 - y0 + 2 * pad, 240 / AR);
   if (w / hgt > AR) hgt = w / AR; else w = hgt * AR;
-  w = Math.max(w, (x1 - x0 + 2 * pad) / cropK()); hgt = w / AR;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return clampBox([cx - w / 2, cy - hgt / 2, w, hgt]);
 }
 function ensureHypVisible(h) {
   const b = animTarget || V;
-  const k = cropK(), mx = b[2] * (1 - k) / 2 + b[2] * k * 0.08, my = b[3] * 0.08;
+  const mx = b[2] * 0.08, my = b[3] * 0.08;
   const [x, y] = homeCenter(h);
   const inside = x >= b[0] + mx && x <= b[0] + b[2] - mx && y >= b[1] + my && y <= b[1] + b[3] - my;
   if (!inside) zoomTo(hypBox(h), 450);
@@ -361,6 +588,8 @@ function peekFor(target) {
   }
   const h = homeOf[n.dataset.h];
   if (!h) return null;
+  if (earlyAt(h)) return [h.f, h.early.name + ' — ' + h.early.region];
+  if (h.proto && S.year===D.timeline.start) return [h.f, h.proto + ' — ' + h.region];
   const d = years(h.y0, h.y1);
   return [h.f, D.fams[h.f - 1] + ': ' + h.hyp + (d ? ' — ' + d : '')];
 }
@@ -448,7 +677,7 @@ svg.addEventListener('pointermove', ev => {
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
     if (dist < 4) return;
     const scale = dist / pinch.dist;
-    const nw = Math.min(W, Math.max(W / MAX_Z, pinch.box[2] / scale));
+    const nw = Math.min(FW, Math.max(FW / MAX_Z, pinch.box[2] / scale));
     const nh = nw / AR;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const r = svgRect();
@@ -558,7 +787,7 @@ svg.addEventListener('dblclick', ev => {
   const h = mark && homeOf[mark.dataset.h];
   if (h) {
     const base = animTarget || V;
-    const nw = Math.min(W, Math.max(W / MAX_Z, base[2] / factor));
+    const nw = Math.min(FW, Math.max(FW / MAX_Z, base[2] / factor));
     if (Math.abs(nw - base[2]) >= 0.05) {
       const nh = nw / AR;
       const [x, y] = homeCenter(h);
@@ -655,7 +884,7 @@ function detail(h) {
       + '</h2><dl class="hldl">' + row('region', h.early.region) + row('date', years(h.early.y0, h.y0)) + row('note', h.early.note) + '</dl>';
     return;
   }
-  const date = [years(h.y0, h.y1), h.dn].filter(Boolean).join('. ');
+  const date = [years(h.y0, h.y1), h.dn].filter(Boolean).join(h.dn.startsWith(TR ? 'tahmini tarih' : 'estimated date') ? ', ' : '. ');
   let s = '<h2 class="hldet__t" data-fam="' + h.f + '"><span class="maplegend__dot"></span>' + esc(D.fams[h.f - 1]) + ': ' + esc(h.hyp) + '</h2><dl class="hldl">'
     + row('region', h.region) + row('date', date) + row('ling', h.ling) + row('arch', h.arch) + row('adna', h.adna) + row('y', h.y) + row('mt', h.mt)
     + row('who', h.who) + row('cons', h.cons) + row('src', h.src ? esc(h.src) + dois(h.doi) : '', true) + row('note', h.note) + '</dl>';
@@ -694,12 +923,21 @@ function drawEvents(hyp) {
   const related = new Set(), causes = new Set(), displaced = new Set();
   const active = D.events.filter((event, i) => {
     const relevant = !S.fam || (hyp?.site && (event.families?.includes(S.fam) || event.routes.some(id => homeOf[routeOf[id].h].f === S.fam)));
-    const show = relevant && S.year !== null && event.y0 <= S.year && (event.y1 === null || S.year <= event.y1);
+    const show = layerState.events && relevant && S.year !== null && event.y0 <= S.year &&
+      S.year <= (event.y1 ?? event.y0+80) && (event.kind!=='model' || layerState.model);
+    eventFrame(event,i,show);
     const { ring, link, contact } = eventEls[i];
     ring.classList.toggle('off', !show);
-    if (contact) contact.classList.toggle('off', !show);
+    if (contact) {
+      contact.classList.toggle('off', !show);
+      if (event.north && show) {
+        contact.setAttribute('marker-end','url(#hla1)');
+        contact.style.stroke = 'var(--f1)';
+        contact.style.strokeDasharray = '5 3';
+      }
+    }
     if (link) {
-      link.classList.toggle('off', !show);
+      link.classList.toggle('off', !show || !!forcedRoutes[event.id] || event.id==='turkic_pressure');
       if (show) {
         const r = routeOf[event.pressure];
         const [x, y] = routeSection(r, routeProgress(r)).end;
@@ -727,6 +965,7 @@ function drawEvents(hyp) {
   const key = active.map(event => event.id).join(',');
   if (key !== eventKey) {
     eventKey = key;
+    timeDetails.scrollTop = 0;
     eventList.innerHTML = active.map(event => '<li><b>' + esc(event.title) + ' (' + esc(years(event.y0, event.y1)) + ')</b> '
       + esc(eventKind[event.kind][TR ? 1 : 0]) + ' '
       + esc(event.note) + (event.url ? ' <a href="' + esc(event.url) + '" rel="noopener">' + L.src + '</a>' : '') + '</li>').join('');
@@ -736,15 +975,14 @@ function drawEvents(hyp) {
 let sampleKey = '';
 function drawSamples() {
   const active = D.samples.filter((s, i) => {
-    const show = S.year !== null && inYear(s);
+    const show = layerState.samples && S.year !== null && inYear(s);
     sampleEls[i].classList.toggle('off', !show);
     return show;
   });
-  samplesPanel.hidden = S.year === null;
+  samplesPanel.hidden = active.length === 0;
   const key = active.map(s => s.id).join(',');
   if (key === sampleKey) return;
   sampleKey = key;
-  sampleEmpty.hidden = active.length > 0;
   sampleList.innerHTML = active.map(s => '<li><b>' + esc(s.name) + ' (' + esc(years(s.y0, s.y1)) + ')</b> '
     + esc(s.note) + dois(s.doi) + '</li>').join('');
 }
@@ -752,9 +990,12 @@ function draw(fromFam) {
   svg.classList.toggle('hl', !!S.fam);
   svg.classList.toggle('gen', S.gen);
   const hyp = S.hyp ? homeOf[S.hyp] : null;
+  milestones();
+  updateLayers(hyp);
+  steppe(hyp);
   const { related, causes, displaced } = drawEvents(hyp);
   for (const h of D.homes) {
-    const n = homeEls[h.id], vis = homeInYear(h) && !displaced.has(h.id);
+    const n = homeEls[h.id], vis = homeInYear(h) && !displaced.has(h.id) && (h.site ? layerState.model : layerState.rings);
     if (h.early) {
       positionCircle(n, homeCenter(h), h.r * 1.25);
       n.setAttribute('aria-label', earlyAt(h) ? h.early.name : D.fams[h.f - 1] + ': ' + h.hyp);
@@ -775,7 +1016,7 @@ function draw(fromFam) {
   for (const r of D.routes) {
     const h = homeOf[r.h], p = routeEls[r.id];
     const progress = routeProgress(r), linked = related.has(r.id);
-    const vis = progress > 0 && (linked || (hyp ? r.h === hyp.id : h.site));
+    const vis = progress > 0 && (!h.site || layerState.model) && (linked || (hyp ? r.h === hyp.id : h.site));
     const past = S.year !== null && progress === 1 && S.year > (r.y1 ?? r.y0);
     p.classList.toggle('off', !vis);
     p.classList.toggle('on', linked || (!!S.fam && h.f === S.fam));
@@ -789,11 +1030,23 @@ function draw(fromFam) {
     flow.classList.toggle('on', linked || h.f === S.fam);
     flow.classList.toggle('hl-flow--arrived', past);
     if (showFlow) positionCircle(flow, section.end, (past ? 3.5 : 7) * Math.sqrt(V[2] / W));
+    const field = routeAreas.get(r.id);
+    if (field) {
+      const age = S.year - r.y1;
+      const moving = vis && r.y1!==null && age < 400 && !['hk_turk_dogu','tr_bati'].includes(r.id);
+      field.classList.toggle('off',!moving);
+      if (moving) {
+        const angle = Math.atan2(r.b[1]-r.a[1],r.b[0]-r.a[0])*180/Math.PI;
+        placeArea(field,section.end,14+progress*14,angle,1-Math.max(0,age)/400);
+      }
+    }
     if (vis) shown.add(r.id);
     if (vis && progress === 1) reached.add(r.id);
   }
   layoutLabels();
   drawSamples();
+  if (eventsPanel.hidden && samplesPanel.hidden) timeDetails.removeAttribute('tabindex');
+  else timeDetails.tabIndex = 0;
   gEnd.textContent = '';
   if (S.fam) for (const r of D.routes) if (reached.has(r.id) && homeOf[r.h].f === S.fam && (S.year === null || S.year - (r.y1 ?? r.y0) <= 150)) {
     const t = el('text', { x: r.b[0], y: r.b[1] - 8, class: 'hl-end on', 'data-fam': S.fam, 'text-anchor': 'middle' }, gEnd);
@@ -822,7 +1075,9 @@ function draw(fromFam) {
     }
   }
   $$('.maplegend__b').forEach(b => { const on = +b.dataset.fam === S.fam; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  cogLinks.hidden = !S.fam;
   if (S.fam) {
+    for (const link of cogLinks.querySelectorAll('a')) link.hash = 'family-' + S.fam;
     const hs = D.homes.filter(h => h.f === S.fam).sort((a, b) => b.site - a.site);
     tabs.hidden = false;
     // düğmeler yalnızca aile değişince yeniden kurulur (klavye odağı korunur); ayrıntı yalnızca hipotez değişince
@@ -836,64 +1091,389 @@ function draw(fromFam) {
   } else { tabs.hidden = true; tabs.innerHTML = ''; det.innerHTML = ''; tabsFam = 0; detHyp = null; }
 }
 let tabsFam = 0, detHyp = null, lastAnim = '';
+function selectFamily(f) {
+  S.fam = f;
+  const homes = D.homes.filter(h => h.f === f);
+  S.hyp = (homes.find(h=>h.site && homeInYear(h)) || homes.find(h => h.site) || homes[0])?.id ?? null;
+}
 function pickFam(f) {
-  S.fam = S.fam === f ? 0 : f;
-  const h0 = S.fam ? (D.homes.find(h => h.f === S.fam && h.site) || D.homes.find(h => h.f === S.fam)) : null;
-  S.hyp = h0 ? h0.id : null;
+  selectFamily(S.fam === f ? 0 : f);
   draw(true);
+  syncAddress();
 }
 function pickHyp(id) {
   const h = homeOf[id]; if (!h) return;
   const famChanged = S.fam !== h.f;
   S.fam = h.f; S.hyp = id;
+  if (!h.site) {
+    layerState.rings = true;
+    $('[data-layer="rings"]').checked = true;
+  }
   draw(famChanged ? true : 'hyp');
+  syncAddress();
 }
 $$('.maplegend__b').forEach(b => b.addEventListener('click', () => pickFam(+b.dataset.fam)));
 tabs.addEventListener('click', ev => { const b = ev.target.closest('.hltab'); if (b) pickHyp(b.dataset.h); });
+ringList.addEventListener('click', ev => { const b = ev.target.closest('button[data-h]'); if (b) pickHyp(b.dataset.h); });
 const genBtn = $('#hlGen');
 if (genBtn) genBtn.addEventListener('click', ev => { S.gen = !S.gen; ev.currentTarget.setAttribute('aria-pressed', String(S.gen)); draw(); });
 const onMark = ev => {
-  const n = ev.target.closest('.hl-home,.hl-ghost,.hl-route');
+  const n = ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-ringmark');
   if (!n) return;
   if (n.dataset.h) pickHyp(n.dataset.h);
 };
 layer.addEventListener('click', onMark);
 // boş haritaya tıklamak seçimi kaldırır (sürükleme sonrası tıklama yukarıda yakalanır)
-svg.addEventListener('click', ev => { if (S.fam && !ev.target.closest('.hl-home,.hl-ghost,.hl-route')) pickFam(S.fam); });
+svg.addEventListener('click', ev => { if (ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-ringmark')) return;
+  const nearby = D.homes.filter(h=>!homeEls[h.id].classList.contains('off')).map(h=>{
+    const rect = homeEls[h.id].getBoundingClientRect();
+    return {h,d:Math.hypot(ev.clientX-rect.left-rect.width/2,ev.clientY-rect.top-rect.height/2)};
+  }).sort((a,b)=>a.d-b.d)[0];
+  if (nearby?.d<=17) pickHyp(nearby.h.id);
+  else if (S.fam) pickFam(S.fam); });
 // Kaydırıcı takvim yıllarını gösterir; ilerleyen oklar tarih aralığından hareketle şematiktir.
+function syncAddress() {
+  const alternative = S.hyp && homeOf[S.hyp] !== D.homes.find(h=>h.f===S.fam && h.site);
+  const suffix = alternative ? '/' + S.hyp : '';
+  const hash = !S.fam && S.year === null ? '#hl-map' : '#' + familyKeys[S.fam] + '/' + (S.year ?? 'all') + suffix;
+  if (location.hash !== hash) history.replaceState(history.state, '', hash);
+}
 function seek(step) {
   const next = step === null ? null : yearAt(step);
+  if (S.fam===5 && homeOf[S.hyp]?.site && next!==null) {
+    S.hyp = next<homeOf.mo_mancurya.y0 ? 'mo_makro' : 'mo_mancurya';
+  }
   if (step !== null) slider.value = step;
-  slider.setAttribute('aria-valuetext', years(next ?? yearAt(0)));
+  slider.classList.toggle('is-neutral', next === null);
+  yearInput.value = next ?? '';
+  dateBadge.hidden = next === null;
+  dateBadge.textContent = years(next);
+  timeDetails.hidden = next === null;
+  slider.setAttribute('aria-valuetext', next === null ? allDates.textContent : years(next));
   allDates.setAttribute('aria-pressed', String(next === null));
   yearLabel.textContent = next === null ? allDates.textContent : years(next);
   if (next !== S.year) { S.year = next; draw(); }
 }
+function readAddress() {
+  if (!location.hash || location.hash === '#hl-map') {
+    selectFamily(0);
+    seek(null);
+    draw(true);
+    return;
+  }
+  const match = /^#([a-z-]+)\/(all|-?\d+)(?:\/([a-z_0-9]+))?$/.exec(location.hash);
+  if (!match) return;
+  const fam = familyKeys.indexOf(match[1]), year = match[2] === 'all' ? null : Number(match[2]);
+  if (fam < 0 || year === 0 || (year !== null && (year < D.timeline.start || year > D.timeline.end))) return;
+  selectFamily(fam);
+  if (match[3] && homeOf[match[3]]?.f===fam) pickHyp(match[3]);
+  seek(year === null ? null : ordinal(year) - firstDay);
+  draw(true);
+  $('#hl-map').scrollIntoView();
+}
 slider.max = lastStep;
 $('#hlFirstYear').textContent = years(D.timeline.start);
 $('#hlLastYear').textContent = years(D.timeline.end);
-slider.addEventListener('input', () => { stopPlay(); seek(slider.valueAsNumber); });
-allDates.addEventListener('click', () => { stopPlay(); slider.value = 0; seek(null); });
+let shareTimer = 0;
+slider.addEventListener('input', () => {
+  stopPlay();
+  seek(slider.valueAsNumber);
+  clearTimeout(shareTimer);
+  shareTimer = setTimeout(syncAddress, 120);
+});
+slider.addEventListener('change', () => { clearTimeout(shareTimer); syncAddress(); });
+allDates.addEventListener('click', () => { stopPlay(); seek(null); syncAddress(); });
+const fromInput = $('#fromYear'), toInput = $('#toYear'), yearInput = $('#atlasYear');
+const status = $('#atlasStatus');
+const stepOf = year => ordinal(year) - firstDay;
+for (const input of [fromInput,toInput,yearInput]) {
+  input.min = D.timeline.start;
+  input.max = D.timeline.end;
+}
+function interval() {
+  const start = fromInput.valueAsNumber, end = toInput.valueAsNumber;
+  if (!start || !end || !fromInput.validity.valid || !toInput.validity.valid || start>=end) {
+    $('#range').open = true;
+    status.textContent = hkT('Enter a valid period. Skip year zero.','Geçerli bir aralık girin. Sıfır yılını atlayın.');
+    return null;
+  }
+  status.textContent = '';
+  return [stepOf(start),stepOf(end)];
+}
+let stops = [], stopKey = '';
+function milestones() {
+  const key = [S.fam,S.hyp,layerState.events,layerState.samples].join('/');
+  if (stopKey === key) return;
+  stopKey = key;
+  const routes = D.routes.filter(r=>S.hyp ? r.h===S.hyp : homeOf[r.h].site);
+  const events = layerState.events ? D.events.filter(e=>!S.fam || e.families?.includes(S.fam) || e.routes.some(id=>routes.includes(routeOf[id]))) : [];
+  const phases = D.homes.filter(h=>h.site && (!S.fam || S.fam===h.f));
+  const dates = [...phases,...routes,...events,...(layerState.samples ? D.samples : [])].flatMap(r=>[r.y0,r.y1]);
+  stops = [...new Set(dates.filter(y=>Number.isInteger(y) && y>=D.timeline.start && y<=D.timeline.end).map(stepOf))].sort((a,b)=>a-b);
+  const ticks = $('#atlasTicks');
+  ticks.replaceChildren();
+  for (const step of stops) {
+    const tick = document.createElement('i');
+    tick.style.left = step*100/lastStep+'%';
+    tick.title = years(yearAt(step));
+    ticks.append(tick);
+  }
+}
+function jump(forward) {
+  stopPlay();
+  const bounds = interval();
+  if (!bounds) return;
+  const [a,b] = bounds;
+  const position = S.year===null ? (forward?a-1:b+1) : slider.valueAsNumber;
+  const candidates = stops.filter(s=>s>=a && s<=b);
+  seek(forward ? candidates.find(s=>s>position) ?? b : candidates.reverse().find(s=>s<position) ?? a);
+  syncAddress();
+}
+$('#prevEvent').onclick = ()=>jump(false);
+$('#nextEvent').onclick = ()=>jump(true);
+$('#clearRange').onclick = ()=>{
+  stopPlay();
+  fromInput.value = D.timeline.start;
+  toInput.value = D.timeline.end;
+  status.textContent = '';
+};
+for (const input of [fromInput,toInput]) input.onchange = ()=>{
+  stopPlay();
+  const bounds = interval();
+  if (bounds) { seek(bounds[0]); syncAddress(); }
+};
+yearInput.onchange = ()=>{
+  stopPlay();
+  if (!yearInput.valueAsNumber || !yearInput.validity.valid) {
+    yearInput.value = S.year ?? '';
+    status.textContent = hkT('Enter a year within the scale, excluding zero.','Ölçek içinde sıfırdan farklı bir yıl girin.');
+    return;
+  }
+  status.textContent = '';
+  seek(stepOf(yearInput.valueAsNumber));
+  syncAddress();
+};
+function advance(position, elapsed) {
+  const close = $('#slow').checked && stops.some(t=>Math.abs(t-position)<65);
+  const rate = close ? .10 : position<stepOf(D.timeline.movement) ? 3.5 : .55;
+  const next = position + elapsed * rate * Number($('#speed').value);
+  return stops.find(s=>s>position && s<next) ?? next;
+}
 playBtn.addEventListener('click', () => {
   if (playT) { stopPlay(); return; }
-  const from = S.year === null || slider.valueAsNumber >= lastStep ? 0 : slider.valueAsNumber;
-  const start = performance.now();
-  const pace = lastStep / 26000;
-  seek(from);
-  playBtn.setAttribute('aria-pressed', 'true');
+  const bounds = interval();
+  if (!bounds) return;
+  const [a,b] = bounds;
+  const selectedStart = S.fam && !homeOf[S.hyp]?.site ? stops.find(t=>t>=a && t<b) ?? a : a;
+  let pos = S.year===null || slider.valueAsNumber>=b || slider.valueAsNumber<a ? selectedStart : slider.valueAsNumber;
+  let last = performance.now(), shared = last;
+  seek(pos);
+  syncAddress();
+  playBtn.setAttribute('aria-pressed','true');
   playBtn.textContent = playBtn.dataset.stop;
-  playT = setInterval(() => {
-    const next = Math.min(lastStep, from + Math.floor((performance.now() - start) * pace));
-    seek(next);
-    if (next === lastStep) stopPlay();
-  }, 40);
+  playT = setInterval(()=>{
+    const now = performance.now();
+    pos = Math.min(b,advance(pos,Math.min(100,now-last)));
+    last = now;
+    seek(Math.floor(pos));
+    if (now-shared>800) { syncAddress(); shared=now; }
+    if (pos>=b) {
+      if ($('#loop').checked) pos = a;
+      else stopPlay();
+    }
+  },40);
 });
+$('#share').onclick = async ()=>{
+  stopPlay();
+  syncAddress();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    status.textContent = hkT('Link copied','Bağlantı kopyalandı');
+  } catch { status.textContent = location.href; }
+};
+function exitStage() {
+  box.classList.remove('clean','theatre');
+  if (document.fullscreenElement===box) document.exitFullscreen();
+}
+async function expand(clean) {
+  if (document.fullscreenElement===box || box.classList.contains('theatre')) {
+    if (!clean) { exitStage(); return; }
+  } else {
+    try { await box.requestFullscreen(); }
+    catch { box.classList.add('theatre'); }
+  }
+  box.classList.toggle('clean',clean);
+  box.scrollTop = 0;
+}
+$('#full').onclick = ()=>expand(false);
+$('#present').onclick = ()=>expand(true);
+document.addEventListener('fullscreenchange',()=>{
+  if (!document.fullscreenElement) box.classList.remove('clean');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape') exitStage();});
+stage.addEventListener('click',e=>{
+  if (box.classList.contains('clean')) { e.stopPropagation(); exitStage(); }
+},true);
+// Render the same SVG state with resolved theme colours, independent of page styles.
+async function paint(canvas,plain) {
+  const clone = svg.cloneNode(true);
+  const copies = $$('*',clone);
+  const props = ['fill','stroke','stroke-width','stroke-linecap','stroke-dasharray','opacity','fill-opacity','stroke-opacity','stop-color','stop-opacity','font-size','font-weight','paint-order','display','r'];
+  $$('*',svg).forEach((node,i)=>{
+    const copy = copies[i], style = getComputedStyle(node);
+    if (style.display==='none' || (plain && node.localName==='text')) { copy.remove(); return; }
+    copy.removeAttribute('style');
+    for (const name of props) {
+      if (name==='r' && node.localName!=='circle') continue;
+      const value = style.getPropertyValue(name).replace(/url\("[^"]*#/g,'url("#');
+      if (value) copy.style.setProperty(name,value);
+    }
+  });
+  if (plain) $('.hl-labs',clone)?.remove();
+  clone.setAttribute('width',canvas.width);
+  clone.setAttribute('height',canvas.height);
+  clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+  clone.style.fontFamily = 'sans-serif';
+  const image = new Image();
+  image.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  await image.decode();
+  const ctx = canvas.getContext('2d');
+  const theme = getComputedStyle(box);
+  ctx.fillStyle = theme.getPropertyValue('--sheet');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0);
+  if (!plain) {
+    ctx.fillStyle = theme.getPropertyValue('--ink');
+    ctx.font = '600 32px sans-serif';
+    ctx.fillText(yearLabel.textContent,40,65);
+    ctx.font = '22px serif';
+    ctx.fillText('hiç kimse',40,canvas.height-40);
+  }
+}
+function download(blob,name) {
+  if (!blob?.size) throw Error('empty');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+// WebM with millisecond timecodes and one cluster per VP8 keyframe.
+function movieFile(frames, width, height) {
+  const bytes = (...values)=>new Uint8Array(values);
+  const uint = (n,len=1)=>Uint8Array.from({length:len},(_,i)=>Math.floor(n/256**(len-i-1))%256);
+  function tag(id,...parts) {
+    const data = new Blob(parts);
+    let size = 1;
+    while (data.size>=128**size-1) size++;
+    return new Blob([uint(id,Math.ceil(Math.log2(id+1)/8)),uint(128**size+data.size,size),data]);
+  }
+  const header = tag(0x1a45dfa3,tag(0x4282,'webm'),tag(0x4287,bytes(2)),tag(0x4285,bytes(2)));
+  const duration = new DataView(new ArrayBuffer(8));
+  duration.setFloat64(0,frames.length*40);
+  const info = tag(0x1549a966,tag(0x2ad7b1,uint(1000000,3)),tag(0x4489,duration),tag(0x4d80,'Atlas'),tag(0x5741,'Atlas'));
+  const track = tag(0x1654ae6b,tag(0xae,tag(0xd7,bytes(1)),tag(0x73c5,bytes(1)),tag(0x83,bytes(1)),
+    tag(0x86,'V_VP8'),tag(0x23e383,uint(40000000,4)),tag(0xe0,tag(0xb0,uint(width,2)),tag(0xba,uint(height,2)))));
+  const clusters = [];
+  let start,blocks;
+  function finish() { if (blocks) clusters.push(tag(0x1f43b675,tag(0xe7,uint(start,4)),...blocks)); }
+  frames.forEach(({key,data},i)=>{
+    if (key) { finish(); start=i*40; blocks=[]; }
+    blocks.push(tag(0xa3,bytes(0x81),uint(i*40-start,2),bytes(key?128:0),data));
+  });
+  finish();
+  return new Blob([header,tag(0x18538067,info,track,...clusters)],{type:'video/webm'});
+}
+async function encodeMap(canvas,start,end,render,cancelled) {
+  const frames = [];
+  let failure;
+  const encoder = new VideoEncoder({
+    error:e=>{failure=e;},
+    output:chunk=>{
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      frames.push({key:chunk.type==='key',data});
+    }
+  });
+  try {
+    encoder.configure({codec:'vp8',width:canvas.width,height:canvas.height,bitrate:6000000,framerate:25,latencyMode:'realtime'});
+    let count=0;
+    for (let pos=start;!cancelled();pos=Math.min(end,advance(pos,40))) {
+      await render(pos);
+      const frame = new VideoFrame(canvas,{timestamp:count*40000,duration:40000});
+      try { encoder.encode(frame,{keyFrame:count%50===0}); } finally { frame.close(); }
+      count++;
+      if (encoder.encodeQueueSize>6) await encoder.flush();
+      if (failure) throw failure;
+      if (pos>=end) break;
+    }
+    if (cancelled()) return;
+    await encoder.flush();
+    if (frames.length!==count) throw Error('Missing frames');
+    download(movieFile(frames,canvas.width,canvas.height),'hickimse.webm');
+  } finally {
+    if (encoder.state!=='closed') encoder.close();
+  }
+}
+async function exportMap(movie) {
+  stopPlay();
+  const bounds = interval();
+  if (!bounds) return;
+  const [start,end] = bounds;
+  const initial = S.year, plain = $('#noText').checked;
+  const landscape = $('#ratio').value==='16';
+  const canvas = document.createElement('canvas');
+  canvas.getContext('2d',{willReadFrequently:true});
+  canvas.width = landscape ? 1920 : 1080;
+  canvas.height = landscape ? 1080 : 1920;
+  $('#output').open = false;
+  stopAnim();
+  let cancelled=false;
+  const cancel = document.createElement('button');
+  cancel.className = 'hlseg__b';
+  cancel.textContent = hkT('Cancel','İptal');
+  cancel.onclick = ()=>{cancelled=true;};
+  const timeline = document.createElement('span');
+  status.replaceChildren(timeline,cancel);
+  const controls = [bar,stage,timebar,$('.maplegend',box),$('#hlRingKey'),tabs];
+  controls.forEach(node=>node.inert=true);
+  try {
+    if (!movie) {
+      await paint(canvas,plain);
+      download(await new Promise(resolve=>canvas.toBlob(resolve)),'hickimse.png');
+    } else {
+      await encodeMap(canvas,start,end,async pos=>{
+        seek(Math.floor(pos));
+        timeline.textContent = hkT('Recording ','Kayıt ')+Math.floor(100*(pos-start)/(end-start))+'% ';
+        await paint(canvas,plain);
+      },()=>cancelled);
+    }
+    status.textContent = cancelled ? hkT('Cancelled','İptal edildi') : hkT('Export complete','Dışa aktarıldı');
+  } catch {
+    status.textContent = hkT('Export failed. Check browser recording support.','Dışa aktarma başarısız. Tarayıcının kayıt desteğini kontrol edin.');
+  } finally {
+    controls.forEach(node=>node.inert=false);
+    seek(initial===null?null:stepOf(initial));
+  }
+}
+$('#png').onclick = ()=>exportMap(false);
+$('#video').onclick = ()=>exportMap(true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
+window.addEventListener('hashchange', () => {
+  clearTimeout(shareTimer);
+  stopPlay(false);
+  readAddress();
+});
+bar.hidden = false;
+fromInput.value = D.timeline.start;
+toInput.value = D.timeline.end;
 seek(null);
 timebar.hidden = false;
-narrow.addEventListener('change', () => { setFit(); applyView(V); });
+
+window.addEventListener('resize', layoutLabels);
 layer.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onMark(ev); } });
 applyView(FULL);
 draw();
+readAddress();
 if (document.fonts) document.fonts.ready.then(layoutLabels);
 })();

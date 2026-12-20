@@ -1839,3 +1839,93 @@ html:not(.js) .hlctrl{display:none}
 }
 /* ---- 31. Haritada temas koridorları ---- */
 .hlmap .hl-contact{fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-dasharray:1 4;vector-effect:non-scaling-stroke}
+
+/* ---- 32. Harita çerçevesi ve zaman çizelgesi ---- */
+.hlmap{aspect-ratio:810/630}
+.hlmap .hl-ringlabels{pointer-events:none}
+.hlmap .hl-ringnum{fill:var(--ink);stroke:var(--sheet);stroke-width:3px;paint-order:stroke;font-size:calc(13px * var(--zkt,1));font-weight:700}
+.hlmap .hl-ringline{stroke:var(--c);stroke-width:1;vector-effect:non-scaling-stroke}
+.hlmap.hl .hl-ringmark:not(.on){opacity:.25}
+.hlringkey{padding:0 12px 8px;font-size:.82rem}
+.hlringkey summary{cursor:pointer;min-height:32px;align-content:center}
+.hlringkey ol{columns:2;column-gap:30px;margin:0 0 0 20px;padding:0}
+.hlringkey li{break-inside:avoid}
+.hlringkey button{color:var(--ink);background:none;border:0;padding:0;min-height:32px;text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.hlcoglinks:not([hidden]){display:flex;gap:18px;margin:8px 0}
+.matrix .fam th{scroll-margin-top:88px}
+.hltime__range.is-neutral{appearance:none;background:transparent}
+.hltime__range.is-neutral::-webkit-slider-runnable-track{height:5px;background:var(--line);border-radius:8px}
+.hltime__range.is-neutral::-webkit-slider-thumb{appearance:none;opacity:0}
+.hltime__range.is-neutral::-moz-range-track{height:5px;background:var(--line);border-radius:8px}
+.hltime__range.is-neutral::-moz-range-progress{background:transparent}
+.hltime__range.is-neutral::-moz-range-thumb{opacity:0}
+.hltime__key{display:flex;gap:4px 16px;flex-wrap:wrap;list-style:none;margin:8px 0 0;padding:0;font-size:.8rem}
+.hltime__key li{display:flex;align-items:center;gap:7px}
+.hltime__swatch{width:21px;border-top:2px solid currentColor;display:inline-block;position:relative}
+.hltime__swatch--flow::after{content:"";position:absolute;right:0;top:-4px;border-block:3px solid transparent;border-inline-start:5px solid currentColor}
+.hltime__swatch--pressure{border-top-style:dashed}
+.hltime__swatch--contact{border-top-style:dotted}
+.hltime__details{block-size:8.5rem;padding-inline:12px;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+@media (max-width:600px){
+  .hlmap .hl-labgroup .hl-lab{font-size:calc(20px * var(--zkt,1))}
+  .hlmap .hl-ringnum{font-size:calc(20px * var(--zkt,1))}
+  .hlringkey ol{columns:1}
+}
+
+/* 33. Atlas */
+.hlbox{position:relative;container-type:inline-size}
+.hlstage{background:var(--sheet)}
+.hlmap{height:min(77.78cqw, max(330px, 100dvh - 260px));width:100%}
+.hlmap path.langmap__land{stroke:transparent}
+.hlmap.borders path.langmap__land{stroke:color-mix(in srgb,var(--ink) 11%,transparent)}
+.atlasbar:not([hidden]),.atlasbar details[open]>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.atlasbar{padding:6px 14px;border-bottom:1px solid var(--line);font-size:.83rem;background:var(--paper);color:var(--ink-2)}
+.atlasbar details[open]>div{position:absolute;top:auto;left:8px;right:8px;z-index:6;background:var(--paper);padding:12px;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 25px #0001}
+.atlasbar summary,.atlasbar button,.atlasbar label{cursor:pointer;line-height:34px}
+.atlasbar button:hover,.atlasbar summary:hover,.atlasbar details[open] summary{color:var(--accent);text-decoration:underline}
+.atlasbar input,.atlasbar select,.hltime__head input,.hltime__head select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:6px;padding:3px 5px;min-height:32px;width:auto}
+.atlasbar input[type=checkbox]{vertical-align:middle;accent-color:var(--accent);min-height:0}
+.atlasbar input[type=number],#atlasYear{width:6em}
+.atlasbar small{width:100%;line-height:1.5}
+#atlasStatus:not(:empty){padding:6px 14px;color:var(--accent);font-size:.85rem}
+#atlasDate,.atlasSignature{position:absolute;top:10px;padding:4px 9px;background:var(--paper);border-radius:5px;color:var(--ink);pointer-events:none;font-size:.9rem;z-index:1}
+#atlasDate{left:10px;font-variant-numeric:tabular-nums}
+.atlasSignature{right:10px;display:none}
+.hlbox:fullscreen,.hlbox.theatre{background:var(--paper);overflow:auto;border:0;border-radius:0}
+.hlbox.theatre{position:fixed;inset:0;z-index:1000}
+.hlbox:is(:fullscreen,.theatre) .atlasSignature{display:block}
+.hlbox.clean .hlstage{height:100dvh;display:grid;place-items:center}
+.hlbox.clean .hlmap{height:100%;width:100%}
+.hlbox.clean>:not(.hlstage),.hlbox.clean .hlstage>:not(svg),.hlbox.clean svg text,.hlbox.clean .hl-labs{display:none!important}
+.hlbox.clean .hlstage{cursor:pointer}
+.hltime__head{font-size:.82rem}
+#hlPlay{background:var(--accent);color:var(--paper)}
+.hlmap .atlas-geo,.hlmap .atlas-areas,.hlmap .atlas-culture,.hlmap .atlas-history{pointer-events:none}
+.atlas-geo text,.atlas-culture text{font-size:calc(10px * var(--zkt));fill:var(--ink-2);paint-order:stroke;stroke:var(--sheet);stroke-width:2px}
+.atlas-geo text{font-style:italic}
+.atlas-culture text{font-weight:600}
+.atlas-geo .ridge{fill:none;stroke:var(--ink-2);stroke-linecap:round;stroke-linejoin:round;opacity:.045}
+.atlas-geo .river{fill:none;stroke:#559cb6;stroke-width:1;opacity:.65}
+.hlbox .hltime__details:not([hidden]){height:clamp(180px,28vh,310px);padding-bottom:12px}
+.hlbox .hltime__events,.hlbox .hltime__samples{font-size:.9rem;line-height:1.55}
+.hlbox .hltime__events li+li{margin-top:7px}
+.hlbox .hltime__key{margin-top:3px}
+.hlmap .atlas-hit{fill:none;stroke:transparent;pointer-events:stroke}
+.hlmap .hl-ghost,.hlmap .hl-home{pointer-events:all}
+.hlmap .hl-ringmark{pointer-events:all;cursor:pointer}
+#atlasTicks{display:block;height:7px;margin:0 8px;position:relative}
+#atlasTicks i{position:absolute;height:6px;border-left:2px solid var(--accent)}
+@media(max-width:600px){
+ .atlasbar{gap:0 10px;padding:4px 9px;font-size:.77rem}
+ .hlmap .atlas-front .hl-lab{display:inline;font-size:calc(23px * var(--zkt))}
+ .hlmap .hl-labgroup .hl-lab{font-size:calc(30px * var(--zkt))}
+ .hlmap .hl-ringnum{font-size:calc(26px * var(--zkt))}
+ .hlctrl{bottom:4px;right:4px;flex-direction:row}
+ .hlctrl__b+.hlctrl__b{border-top:0;border-left:1px solid var(--line)}
+ .hltime__head strong{display:none}
+ .hltime__head .hlseg__b{padding-inline:9px}
+ #atlasDate,.atlasSignature{font-size:.72rem;top:4px;padding:2px 5px}
+ .hlbox .hltime__details:not([hidden]){height:260px}
+}
+
+.atlasNote{font-size:.8rem;color:var(--ink-2);margin:6px 14px}
