@@ -144,16 +144,28 @@ const forcedRoutes = {
   samoyed:['hk_ural_samoyed'],
   tyrsenian_pressure:['hk_tirsen_etruria','hk_tirsen_limni'],
   caucasus:['hk_nah_kuzey'],
+  anatolian_tyrsen:['hk_tirsen_on_bati'],
   ukraine:['hk_bask_bati']
 };
 const encounters = D.events.map(event=>{
   const icon = el('text',{x:event.c[0],y:event.c[1]+4,'text-anchor':'middle',fill:'var(--ink)','font-size':13},historyMarks);
   icon.textContent = event.battle ? '⚔' : '';
   const pair = {balkan_pressure:[7,2],clusium:[7,2],sogdia:[2,4],manzikert:[2,4],volga_bulgar:[4,5],kadesh:[1,2],afro_pia_contact:[2,1],etruria_contact:[2,7]}[event.id];
+  const pusher = event.pressure ? homeOf[routeOf[event.pressure].h].f : 2;
   const branches = (forcedRoutes[event.id] || []).map(id=>({
-    route:routeOf[id],incoming:footprint(2),outgoing:footprint(homeOf[routeOf[id].h].f),
-    arrow:el('line',{stroke:'var(--f2)','stroke-width':2,'stroke-dasharray':'4 3','marker-end':'url(#hla2)'},historyMarks)
+    route:routeOf[id],incoming:footprint(pusher),outgoing:footprint(homeOf[routeOf[id].h].f),
+    arrow:el('line',{stroke:'var(--f'+pusher+')','stroke-width':2,'stroke-dasharray':'4 3','marker-end':'url(#hla'+pusher+')'},historyMarks)
   }));
+  if (event.mix) {
+    // Gelen kol renginde solar, yerli halk (nötr renk) yerinde kalır.
+    const local = footprint(homeOf[routeOf[event.routes[0]].h].f);
+    if (!$('#hlgLocal')) {
+      const g = el('radialGradient',{id:'hlgLocal'},defs);
+      [['0',.5],['.65',.25],['1',0]].forEach(([o,v])=>el('stop',{offset:o,style:'stop-color:var(--ink);stop-opacity:'+v},g));
+    }
+    local.setAttribute('fill','url(#hlgLocal)');
+    return {icon,branches,fields:[footprint(homeOf[routeOf[event.routes[0]].h].f),local]};
+  }
   return {icon,branches,fields:pair?.map(footprint)};
 });
 function eventFrame(event,i,show) {
@@ -164,7 +176,9 @@ function eventFrame(event,i,show) {
     if (!active) continue;
     const p = routeProgress(route);
     const [x,y] = event.id==='caucasus' ? routeSection(route,p).end : route.a;
-    const source = event.pressure ? routeOf[event.pressure].b : [x,y+55];
+    // Baskı, iten kolun o yıldaki ucundan gelir.
+    const push = event.pressure && routeOf[event.pressure];
+    const source = push ? routeSection(push,Math.max(0,routeProgress(push))).end : [x,y+55];
     const phase = (S.year-event.y0)/(event.y1-event.y0);
     const distance = Math.max(1,Math.hypot(source[0]-x,source[1]-y));
     const gap = (1-phase)*Math.min(distance,65)+10;
@@ -181,6 +195,11 @@ function eventFrame(event,i,show) {
   if (!active) return;
   const t = Math.min(1,(S.year-event.y0)/(end-event.y0));
   const [x,y] = event.c;
+  if (event.mix) {
+    placeArea(fields[0],event.c,20-6*t,0,1-t);
+    placeArea(fields[1],event.c,24,0,.35+.25*t);
+    return;
+  }
   if (event.id === 'clusium') {
     placeArea(fields[0],event.c,22,0,1-t);
     placeArea(fields[1],event.c,22,0,t);
@@ -310,31 +329,34 @@ function steppe(hyp) {
   const east = routeProgress(outward), west = Math.max(0,routeProgress(back));
   const [x,y] = year<-200 ? routeSection(outward,east).end : routeSection(back,west).end;
   const [a,b] = routeOf.hi_sintasta.b;
-  const [u,v] = homeOf.mo_makro.c;
+  const [u,v] = homeOf.hk_mogol.c;
   const squeeze = Math.min(1,Math.max(0,(year+1000)/792));
   const retreat = Math.min(1,Math.max(0,(year+400)/800));
   const left = a + (back.a[0]-a-47)*east*(1-retreat);
-  const right = u - (u-back.a[0]-28)*Math.min(1,Math.max(0,(year+208)/160));
+  // Moğol alanı Baykal'dan Türk kolunun arkasına ilerler; iten taraf geri çekilmez, en çok 60 birim yayılır.
+  const reach = Math.min(1,Math.max(0,(year+208)/160));
+  const gap = Math.max(1,Math.hypot(x-u,y-v)), step = Math.min(Math.max(0,gap-40),60)*reach/gap;
+  const right = u+(x-u)*step, down = v+(y-v)*step;
   placeArea(steppeFields[0],[left,b],48-21*retreat,0,1-.65*retreat);
   placeArea(steppeFields[1],[x,y],36-18*squeeze+26*west,-8);
-  placeArea(steppeFields[2],[right,v],year<-208?0:26+18*west);
-  const lines = [[left,b,x,y],[right,v,x,y],[x,y,left,b]];
+  placeArea(steppeFields[2],[right,down],year<-208?0:26+18*west);
+  const lines = [[left,b,x,y],[right,down,x,y],[x,y,left,b]];
   vectors.forEach((line,i)=>{
     line.classList.toggle('off',i===0 ? year>=-200 : year<(i===1?-208:-200));
     ['x1','y1','x2','y2'].forEach((k,j)=>line.setAttribute(k,lines[i][j]));
   });
-  const names = [[left,b+43,hkT('Indo-Iranian','Hint-İran')],[x,y-30,hkT('Turkic','Türk')],[right,v-38,hkT('Macro-Mongolic','Makro-Moğol')]];
+  const names = [[left,b+43,hkT('Indo-Iranian','Hint-İran')],[x,y-30,hkT('Turkic','Türk')],[right,down-38,hkT('Mongolic','Moğol')]];
   frontNames.forEach((node,i)=>{
     node.setAttribute('x',names[i][0]);
     node.setAttribute('y',names[i][1]);
-    node.textContent = i===2 && year<-208 ? '' : names[i][2];
+    node.textContent = i===2 ? '' : names[i][2];
     node.classList.toggle('off',i===1 && (year<-1000 || year>-200) || i===2 && year< -208);
   });
 }
 
 const eventEls = D.events.map(event => ({
   ring: el('circle', { cx: event.c[0], cy: event.c[1], class: 'hl-event off' + (event.kind === 'history' ? ' hl-event--history' : '') }, gEvents),
-  link: event.pressure ? el('line', { class: 'hl-pressure off' }, gEvents) : null,
+  link: event.pressure || event.pushHome || event.pushFrom ? el('line', { class: 'hl-pressure off' }, gEvents) : null,
   contact: event.contact ? el('polyline', {
     points: [event.contact[0], event.c, event.contact[1]].map(point => point.join(',')).join(' '),
     class: 'hl-contact off',
@@ -384,7 +406,7 @@ function layoutLabels() {
     anchors.set(h.f, { home: h, point: homeCenter(h), r: h.r });
   }
   if (S.year !== null) {
-    for (const route of D.routes) {
+    for (const route of [...D.routes].sort((a,b)=>(a.y0??0)-(b.y0??0))) {
       const home = homeOf[route.h];
       if (anchors.has(home.f) || (S.fam && S.fam !== home.f) || routeEls[route.id].classList.contains('off')) continue;
       const progress = routeProgress(route);
@@ -939,11 +961,19 @@ function drawEvents(hyp) {
     if (link) {
       link.classList.toggle('off', !show || !!forcedRoutes[event.id] || event.id==='turkic_pressure');
       if (show) {
+        // İten taraf o yıl neredeyse ok oradan çıkar: kolun ucu, anavatan ya da sabit nokta.
         const r = routeOf[event.pressure];
-        const [x, y] = routeSection(r, routeProgress(r)).end;
+        const [x, y] = r ? routeSection(r, Math.max(0, routeProgress(r))).end
+          : event.pushHome ? homeCenter(homeOf[event.pushHome]) : event.pushFrom.c;
         link.setAttribute('x1', x); link.setAttribute('y1', y);
         link.setAttribute('x2', event.c[0]); link.setAttribute('y2', event.c[1]);
-        causes.add(event.pressure);
+        if (Math.hypot(x - event.c[0], y - event.c[1]) < 1) link.classList.add('off');
+        if (event.cause) {
+          const f = r ? homeOf[r.h].f : event.pushHome ? homeOf[event.pushHome].f : event.pushFrom.f;
+          link.style.stroke = 'var(--f' + f + ')';
+          link.setAttribute('marker-end', 'url(#hla' + f + ')');
+        }
+        if (r) causes.add(event.pressure);
       }
     }
     const circles = transferEls.get(event.id);
@@ -966,7 +996,7 @@ function drawEvents(hyp) {
   if (key !== eventKey) {
     eventKey = key;
     timeDetails.scrollTop = 0;
-    eventList.innerHTML = active.map(event => '<li><b>' + esc(event.title) + ' (' + esc(years(event.y0, event.y1)) + ')</b> '
+    eventList.innerHTML = active.map(event => '<li><b>' + esc(event.title) + ' (' + esc(event.at !== undefined ? years(event.at, null) : years(event.y0, event.y1)) + ')</b> '
       + esc(eventKind[event.kind][TR ? 1 : 0]) + ' '
       + esc(event.note) + (event.url ? ' <a href="' + esc(event.url) + '" rel="noopener">' + L.src + '</a>' : '') + '</li>').join('');
   }
@@ -1033,7 +1063,7 @@ function draw(fromFam) {
     const field = routeAreas.get(r.id);
     if (field) {
       const age = S.year - r.y1;
-      const moving = vis && r.y1!==null && age < 400 && !['hk_turk_dogu','tr_bati'].includes(r.id);
+      const moving = vis && r.y1!==null && age < 400 && !['hk_turk_dogu','tr_bati','hk_ural_altay','hk_tirsen_on_bati'].includes(r.id);
       field.classList.toggle('off',!moving);
       if (moving) {
         const angle = Math.atan2(r.b[1]-r.a[1],r.b[0]-r.a[0])*180/Math.PI;
@@ -1141,7 +1171,7 @@ function syncAddress() {
 function seek(step) {
   const next = step === null ? null : yearAt(step);
   if (S.fam===5 && homeOf[S.hyp]?.site && next!==null) {
-    S.hyp = next<homeOf.mo_mancurya.y0 ? 'mo_makro' : 'mo_mancurya';
+    S.hyp = next<homeOf.mo_mancurya.y0 ? 'hk_mogol' : 'mo_mancurya';
   }
   if (step !== null) slider.value = step;
   slider.classList.toggle('is-neutral', next === null);
@@ -1206,7 +1236,7 @@ function milestones() {
   if (stopKey === key) return;
   stopKey = key;
   const routes = D.routes.filter(r=>S.hyp ? r.h===S.hyp : homeOf[r.h].site);
-  const events = layerState.events ? D.events.filter(e=>!S.fam || e.families?.includes(S.fam) || e.routes.some(id=>routes.includes(routeOf[id]))) : [];
+  const events = layerState.events ? D.events.filter(e=>!e.cause && (!S.fam || e.families?.includes(S.fam) || e.routes.some(id=>routes.includes(routeOf[id])))) : [];
   const phases = D.homes.filter(h=>h.site && (!S.fam || S.fam===h.f));
   const dates = [...phases,...routes,...events,...(layerState.samples ? D.samples : [])].flatMap(r=>[r.y0,r.y1]);
   stops = [...new Set(dates.filter(y=>Number.isInteger(y) && y>=D.timeline.start && y<=D.timeline.end).map(stepOf))].sort((a,b)=>a-b);
