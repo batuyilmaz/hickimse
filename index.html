@@ -39,6 +39,9 @@
 <script src="/assets/js/measure.js?v=6cc1ecc4"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "hiç kimse", "url": "https://hickimse.com/", "inLanguage": "en"}</script>
 <script src="/assets/js/site.js?v=6cc1ecc4" defer></script>
+<link rel="stylesheet" href="/assets/css/grove.css?v=d4e35a32">
+<script src="/assets/js/leaves.js?v=d4e35a32" defer></script>
+<script src="/assets/js/grove.js?v=d4e35a32" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -56,15 +59,17 @@
   </div>
 </header>
 
-<main id="main" class="home">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__in wrap">
-    <div class="worldmap"><div class="worldmap__ink" aria-hidden="true"></div><svg class="worldmap__dots" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="601.1" cy="142.7" r="4.2" data-fam="1"/><circle cx="580.6" cy="138.8" r="4.2" data-fam="1"/><circle cx="602.6" cy="165.5" r="4.2" data-fam="1"/><circle cx="485.9" cy="147.0" r="4.2" data-fam="1"/><circle cx="576.7" cy="121.5" r="4.2" data-fam="2"/><circle cx="681.5" cy="116.7" r="4.2" data-fam="2"/><circle cx="682.2" cy="157.0" r="4.2" data-fam="2"/><circle cx="553.2" cy="127.1" r="4.2" data-fam="2"/><circle cx="544.4" cy="117.8" r="4.2" data-fam="2"/><circle cx="598.4" cy="120.9" r="4.2" data-fam="2"/><circle cx="547.9" cy="63.2" r="4.2" data-fam="3"/><circle cx="544.1" cy="44.6" r="4.2" data-fam="3"/><circle cx="633.2" cy="61.9" r="4.2" data-fam="3"/><circle cx="542.1" cy="101.3" r="4.2" data-fam="3"/><circle cx="599.8" cy="48.2" r="4.2" data-fam="3"/><circle cx="718.0" cy="100.5" r="4.2" data-fam="4"/><circle cx="600.3" cy="80.7" r="4.2" data-fam="4"/><circle cx="595.2" cy="78.0" r="4.2" data-fam="4"/><circle cx="749.8" cy="61.9" r="4.2" data-fam="4"/><circle cx="615.7" cy="82.8" r="4.2" data-fam="4"/><circle cx="731.1" cy="101.9" r="4.2" data-fam="5"/><circle cx="724.4" cy="88.2" r="4.2" data-fam="5"/><circle cx="495.7" cy="112.8" r="4.2" data-fam="6"/><circle cx="526.3" cy="114.2" r="4.2" data-fam="7"/><circle cx="600.0" cy="112.2" r="4.2" data-fam="8"/><circle cx="597.4" cy="113.3" r="4.2" data-fam="8"/></svg></div>
+<main id="main" class="grove">
+  <section class="view" aria-labelledby="hero-title">
+    <canvas aria-hidden="true"></canvas>
+    <div class="words">
     <h1 class="load" id="hero-title"><button type="button" class="hero__word hollow" data-cycle="hiç kimse|Οὖτις|nemo|nobody" aria-describedby="cycle-hint" disabled>hiç kimse</button></h1>
     <span id="cycle-hint" hidden>Select it to see the name in another language.</span>
     <p class="hero__line load">Essays, notes and theories.</p>
     <a class="index__all load" href="/archive/">All writing<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
+    <button class="guide" type="button" aria-label="Scroll"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M18 3V31M10 23L18 31L26 23"/></svg></button>
+    <div class="meter" aria-hidden="true"><i></i></div>
   </section>
 </main>
 <footer class="site-footer">
