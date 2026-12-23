@@ -138,7 +138,6 @@ html[data-page="outis"] [data-theme-toggle]{display:none}
 .sheet__in{display:flex;flex-direction:column;gap:10px;padding:18px 20px 22px}
 .sheet__head{display:flex;align-items:center;justify-content:space-between}
 .sheet__title{font-size:1.35rem}
-.sheet__mail{margin-bottom:6px;font-family:var(--ipa);font-size:1rem;color:var(--ink-2);word-break:break-all;-webkit-user-select:all;user-select:all}
 .sheet .btn{justify-content:flex-start;width:100%}
 
 .site-footer{width:var(--wrap);margin:clamp(48px,8vw,96px) auto 0;padding:26px 0 calc(30px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);font-size:.84rem;color:var(--ink-3)}
@@ -2547,3 +2546,4 @@ html[data-page="dt"] .page-head.dt-head{min-height:0;padding-block:clamp(28px,5v
 :root[data-ton][data-page="dt"] .page-head{padding-block:clamp(32px,4vw,56px) 96px}
 :root[data-ton][data-page="dt"] .page-head h1{font-size:clamp(2.2rem,5vw,3.6rem)}
 @media (max-width:859px){:root[data-ton][data-page="hl"] .page-head{--gecis:20px;padding-block:12px 26px}:root[data-ton][data-page="dt"] .page-head{padding-block:28px 66px}}
+.sheet .btn svg{flex:none}

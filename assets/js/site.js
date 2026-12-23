@@ -12,7 +12,6 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* özel mod vb. */ } }
 };
-const EMAIL = ($('meta[name="contact"]') || {}).content || 'adaptivesubject@gmail.com';
 
 /* ==========================================================================
    Hafif mod: zayıf cihaz / veri tasarrufu / düşük kare hızında ağır efektleri kapatır.
@@ -70,7 +69,7 @@ async function copy(text) {
     return ok;
   } catch (e) { return false; }
 }
-window.hk = { toast, copy, EMAIL, reduce, store };
+window.hk = { toast, copy, reduce, store };
 
 /* ==========================================================================
    Tema
@@ -290,13 +289,6 @@ if (dlg) {
     dlg.showModal();
   }));
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-  const btn = $('#contactCopy');
-  if (btn) btn.addEventListener('click', async () => {
-    const lbl = $('.lbl', btn);
-    const ok = await copy(EMAIL);
-    lbl.textContent = ok ? hkT('Copied', 'Kopyalandı') : hkT('Copy failed. Select the address above.', 'Kopyalanamadı. Yukarıdaki adresi seçin.');
-    setTimeout(() => { lbl.textContent = hkT('Copy address', 'Adresi kopyala'); }, 2200);
-  });
 }
 /* ==========================================================================
    Gizlilik ayarları (istatistik açık/kapalı)
