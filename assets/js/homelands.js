@@ -7,14 +7,25 @@ let D;
 try { D = JSON.parse($('#hlData').textContent); } catch (e) { return; }
 const TR = D.lang === 'tr';
 const NS = 'http://www.w3.org/2000/svg';
-const svg = $('.hlmap'), layer = $('#hlLayer'), defs = $('#hlDefs'), tabs = $('#hlTabs'), det = $('#hlDet');
+const svg = $('.hlmap'), layer = $('#hlLayer'), defs = $('#hlDefs'), det = $('#hlDet');
 if (!svg || !layer || !defs) return;
 const stage = $('#hlStage') || svg.parentElement;
+const base = $('.hlbase'), landPath = $('.langmap__land', base), dotCanvas = $('#hlDots'), land = landPath.getAttribute('d');
+const coast = landPath.cloneNode();
+coast.setAttribute('class', 'hl-coast'); // ülke parçalarının altında kalan dış çizgi: yalnız kıyı görünür
+landPath.before(coast);
 const btnIn = $('#hlZin'), btnOut = $('#hlZout'), btnReset = $('#hlReset');
 const peekEl = $('#hlPeek'), hintEl = $('#hlHint'), liveEl = $('#hlLive');
 const VB = svg.viewBox.baseVal;
 const W = VB.width || 1000, H = VB.height || 640;
-const FULL = [75, 0, 810, 630], FW = FULL[2], AR = FW / FULL[3], MAX_Z = 8;
+const MAX_Z = 8, wide = matchMedia('(min-width:1000px)');
+let FULL, FW, AR; // Geniş ekranda haritanın tamamı, telefonda daha yakın bir kesit.
+function setFrame() {
+  FULL = wide.matches ? [0, 0, 1000, 640] : [75, 0, 810, 630];
+  FW = FULL[2];
+  AR = FW / FULL[3];
+}
+setFrame();
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
@@ -25,7 +36,7 @@ const timeDetails = $('#hlTimeDetails'), ringList = $('#hlRingList'), cogLinks =
 const eventsPanel = $('#hlEvents'), eventList = $('#hlEventList');
 const homeOf = Object.fromEntries(D.homes.map(h => [h.id, h]));
 const routeOf = Object.fromEntries(D.routes.map(r => [r.id, r]));
-const S = { fam: 0, hyp: null, year: null, gen: false };
+const S = { fam: 0, hyp: null, route: null, year: null, gen: false };
 const familyKeys = ['all', 'afroasyatik', 'hint-anadolu', 'ural', 'turk', 'mogol', 'bask', 'tirsen', 'nah'];
 let V = FULL.slice();
 
@@ -73,19 +84,17 @@ for (let f = 1; f <= 8; f++) {
   el('path', { d: 'M1 1L9 5L1 9z', style: 'fill:var(--f' + f + ')' }, mk);
 }
 const box = $('.hlbox'), bar = $('#atlasBar'), dateBadge = $('#atlasDate');
-const panel = document.createElement('div');
-panel.className = 'atlas-panel';
-$('.atlasNote',box).append(hkT(' A branch keeps its area after arrival for as long as its languages survive there. Areas are schematic, not boundaries.', ' Dilleri orada yaşadıkça bir kolun alanı varıştan sonra da yerinde kalır. Alanlar şematiktir, sınır değildir.'));
-$('.atlasNote',box).append(hkT(' Coasts, rivers and mountain ranges shape the shading. In contact zones a dashed outline marks the community, and changing colour shows language use. Grey shows communities outside the eight families.',' Kıyılar, nehirler ve dağlar renkli alanları biçimlendirir. Temas bölgelerinde kesikli kontur topluluğu, renk değişimi dil kullanımını gösterir. Gri, sekiz ailenin dışında kalan toplulukları gösterir.'));
-stage.after(panel);
-panel.append(timebar, $('.maplegend',box), timeDetails, $('#hlRingKey'), $('.atlasNote',box));
+const more = document.createElement('div');
+more.className = 'hlmore';
+$('#hlWords').after(more);
+const card = $('#hlCard'), wordsBox = $('#hlWords'), rail = $('#hlRail');
 const layerState = {};
 const layerNames = [
   ['model','Site model','Site modeli',true], ['routes','Routes','Göç yolları',true],
   ['areas','Distribution','Dağılım',true], ['events','Interactions','Etkileşimler',true],
   ['rings','Other hypotheses','Diğer hipotezler',false], ['samples','DNA samples','DNA örnekleri',false],
   ['culture','Archaeological context','Arkeolojik bağlam',true], ['terrain','Schematic terrain','Şematik topoğrafya',false],
-  ['borders','Modern borders','Günümüz sınırları',false],
+  ['states','State borders','Devlet sınırları',true], ['borders','Modern borders','Günümüz sınırları',false],
   ['people','Community outlines','Topluluk konturları',true], ['languages','Language change','Dil değişimi',true]
 ];
 for (const [key,en,tr,enabled] of layerNames) {
@@ -98,21 +107,17 @@ for (const [key,en,tr,enabled] of layerNames) {
   $('#options').append(label);
   input.onchange = () => {
     layerState[key] = input.checked;
-    if (!input.checked && key === 'rings' && S.hyp && !homeOf[S.hyp].site) selectFamily(S.fam);
     draw();
     syncAddress();
   };
 }
-for (const panel of $$('details',bar)) panel.ontoggle = () => {
-  if (panel.open) for (const other of $$('details',bar)) if (other !== panel) other.open = false;
-};
 document.addEventListener('click', e => {
   if (!bar.contains(e.target)) for (const menu of $$('details',bar)) menu.open = false;
 });
 const terrain = el('g',{class:'atlas-geo'},layer);
 const areas = el('g',{class:'atlas-areas'},layer);
 const clip = el('clipPath',{id:'atlasLand'},defs);
-el('path',{d:$('.langmap__land',svg).getAttribute('d')},clip);
+el('path',{d:land},clip);
 areas.setAttribute('clip-path','url(#atlasLand)');
 const features = [
   ['Urals','Urallar',505,158,'M524 112L502 154 500 189 499 216 493 251'],
@@ -152,31 +157,47 @@ function corridor(r,p) {
 // Sample the existing projected land, rivers and ranges once. Distances are
 // schematic travel costs in map units, never archaeological boundary estimates.
 const terrainCost = (()=>{
-  const canvas=document.createElement('canvas');
-  canvas.width=W; canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#00ff00';
-  ctx.fill(new Path2D($('.langmap__land',svg).getAttribute('d')));
-  ctx.lineCap='round';
+  // Çizim belleği geri okunmaz: gizlilik koruması olan tarayıcılar orada bozuk değer verir.
+  const cost=new Float32Array(W*H).fill(Infinity), rows=Array.from({length:H},()=>[]);
+  const lines=path=>path.split(/(?=M)/).map(part=>{
+    const n=part.match(/-?[\d.]+/g).map(Number);
+    return Array.from({length:n.length>>1},(_,i)=>[n[2*i],n[2*i+1]]);
+  });
+  for (const ring of lines(land)) ring.forEach(([x0,y0],i)=>{
+    const [x1,y1]=ring[(i+1)%ring.length];
+    for (let y=Math.max(0,Math.ceil(Math.min(y0,y1)-.5)); y<H && y+.5<Math.max(y0,y1); y++)
+      rows[y].push([x0+(y+.5-y0)*(x1-x0)/(y1-y0),y1>y0?1:-1]);
+  });
+  rows.forEach((row,y)=>{
+    let turns=0;
+    row.sort((p,q)=>p[0]-q[0]).forEach(([x,turn],i)=>{
+      turns+=turn;
+      if (turns) cost.fill(1,y*W+Math.min(W,Math.max(0,Math.round(x))),y*W+Math.min(W,Math.max(0,Math.round(row[i+1]?.[0]??x))));
+    });
+  });
   for (const [,name,,,path,river] of features) {
     if (!path || name==='Baykal Gölü') continue;
-    ctx.globalCompositeOperation='source-atop';
-    ctx.strokeStyle=river?'#0000ff':'#ff0000';
-    ctx.lineWidth=river?9:12;
-    ctx.stroke(new Path2D(path));
+    const r=river?4.5:6, value=river?.64:2.82;
+    for (const line of lines(path)) for (let i=1;i<line.length;i++) {
+      const [[x0,y0],[x1,y1]]=[line[i-1],line[i]], steps=Math.ceil(Math.hypot(x1-x0,y1-y0))||1;
+      for (let k=0;k<=steps;k++) {
+        const cx=x0+(x1-x0)*k/steps, cy=y0+(y1-y0)*k/steps;
+        for (let y=Math.max(0,Math.floor(cy-r)); y<=Math.min(H-1,cy+r); y++)
+          for (let x=Math.max(0,Math.floor(cx-r)); x<=Math.min(W-1,cx+r); x++)
+            if (Math.hypot(x+.5-cx,y+.5-cy)<=r && cost[y*W+x]<Infinity) cost[y*W+x]=value;
+      }
+    }
   }
-  const pixels=ctx.getImageData(0,0,W,H).data;
   return (x,y)=>{
     if(x<0 || x>=W || y<0 || y>=H) return Infinity;
-    const i=4*(Math.floor(y)*W+Math.floor(x));
-    if(pixels[i+3]<90) return Infinity;
-    return 1+pixels[i]/140-pixels[i+2]/710;
+    return cost[Math.floor(y)*W+Math.floor(x)];
   };
 })();
 const directions=Array.from({length:40},(_,i)=>[Math.cos(i*Math.PI/20),Math.sin(i*Math.PI/20)]);
-function contour([x,y],radius,angle,aspect=.69) {
+// Bir alanın kıyıya, dağa ve nehre göre biçimlenen kenarı, merkeze göre 40 yönde.
+function rimOf([x,y],radius,angle,aspect=.69) {
   const a=angle*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
-  const points=directions.map(([u,v])=>{
+  return directions.map(([u,v])=>{
     const dx=u*c-v*s*aspect, dy=u*s+v*c*aspect;
     let d=0, budget=radius;
     while(budget>0) {
@@ -185,32 +206,42 @@ function contour([x,y],radius,angle,aspect=.69) {
       d+=Math.min(1.5,budget/(Number.isFinite(cost)?cost:1));
       budget-=1.5*(Number.isFinite(cost)?cost:1);
     }
-    return [(x+d*dx).toFixed(1),(y+d*dy).toFixed(1)].join(',');
+    return [d*dx,d*dy];
   });
-  return 'M'+points.join('L')+'Z';
+}
+const outline=([x,y],rim)=>'M'+rim.map(([dx,dy])=>(x+dx).toFixed(1)+','+(y+dy).toFixed(1)).join('L')+'Z';
+const contour=(point,radius,angle,aspect)=>outline(point,rimOf(point,radius,angle,aspect));
+// Alanlar ekranda noktalarla çizilir (drawDots); düğümler yalnız yer, kenar ve pay bilgisini taşır.
+const crowds=[];
+function crowd(node,family) {
+  Object.assign(node,{family,seed:crowds.length+1,share:1,from:0});
+  crowds.push(node);
+  return node;
 }
 const axes=[0,106,12,-14,0,-27,-8,69,27];
 function footprint(family) {
-  return el('path',{fill:'url(#hlg'+family+')','data-area':family},areas);
+  return crowd(el('path',{fill:'none',class:'atlas-field'},areas),family);
 }
 let veil=1; // interaction fields fade in and out with their event
 function placeArea(node,point,radius,angle=0,opacity=1,aspect=.69) {
   const key=[...point,radius,angle,aspect].map(n=>n.toFixed(2)).join('/');
   if(node.geometryKey!==key) {
-    node.setAttribute('d',contour(point,radius,angle,aspect));
+    node.rim=rimOf(point,radius,angle,aspect);
+    node.setAttribute('d',outline(point,node.rim));
     node.geometryKey=key;
   }
-  node.setAttribute('opacity',opacity*veil);
+  Object.assign(node,{point,share:opacity*veil,from:0});
 }
-const ranges=new Map(D.homes.filter(h=>h.site).map(h=>[h.id,footprint(h.f)]));
+const ranges=new Map(D.homes.filter(h=>h.site).map(h=>[h.id,Object.assign(footprint(h.f),{home:h})]));
 const siteRoutes=D.routes.filter(r=>homeOf[r.h].site);
 // A homeland stays occupied until its last branch has left.
 const holdUntil=new Map(D.homes.filter(h=>h.site).map(h=>[h.id,
   Math.max(h.y1,...siteRoutes.filter(r=>r.h===h.id && Math.hypot(r.a[0]-h.c[0],r.a[1]-h.c[1])<h.r).map(r=>r.y0))]));
-const shiftOf=new Map(D.events.filter(e=>e.shift).flatMap(e=>e.shift.routes.map(id=>[id,{...e.shift,y0:e.y0,y1:e.y1,field:footprint(e.shift.to)}])));
+const shiftOf=new Map(D.events.filter(e=>e.shift).flatMap(e=>e.shift.routes.map(id=>[id,{...e.shift,y0:e.y0,y1:e.y1,field:Object.assign(footprint(e.shift.to),{turned:e.id,branch:routeOf[id]})}])));
 // The language of this branch has fully given way to another family.
 const gone=id=>{ const c=shiftOf.get(id); return !!c && layerState.languages && c.share===1 && S.year!==null && S.year>=c.y1; };
 const ramp=(a,b)=>Math.min(1,Math.max(0,(ordinal(S.year)-ordinal(a))/(ordinal(b)-ordinal(a))));
+const nextRoutes=new Map(D.routes.map(r=>[r.id,D.routes.filter(n=>n!==r && n.y0!==null && homeOf[n.h].site===homeOf[r.h].site && homeOf[n.h].f===homeOf[r.h].f && Math.hypot(n.a[0]-r.b[0],n.a[1]-r.b[1])<8)]));
 const forks=new Map();
 for(const r of siteRoutes) {
   const key=[r.h,...r.a].join('/');
@@ -244,7 +275,7 @@ function branchFrame(shown) {
 // Communities outside the eight families: they appear, move and merge into their neighbours.
 const localGradient=el('radialGradient',{id:'hlg0'},defs);
 for(const [offset,alpha] of [[0,.6],[.65,.35],[1,0]]) el('stop',{offset,style:'stop-color:var(--ink-2);stop-opacity:'+alpha},localGradient);
-const localEls=D.locals.map(l=>({l,field:footprint(0),
+const localEls=D.locals.map(l=>({l,field:Object.assign(footprint(0),{local:l}),
   edge:el('path',{fill:'none',stroke:l.hint ? 'var(--f'+l.hint+')' : 'none','stroke-dasharray':'3 3','stroke-width':1.2},areas)}));
 function localFrame(hyp) {
   for(const {l,field,edge,text} of localEls) {
@@ -254,7 +285,7 @@ function localFrame(hyp) {
     text.spot=null;
     if(!on) continue;
     const p=ramp(l.t0,l.t1), here=l.a.map((v,i)=>v+(l.b[i]-v)*p), left=1-ramp(l.m0,l.m1);
-    placeArea(field,here,l.r,0,Math.min(1,.3+p)*left*(S.fam ? .4 : 1));
+    placeArea(field,here,l.r,0,Math.min(1,.3+p)*left);
     edge.setAttribute('d',field.getAttribute('d'));
     edge.setAttribute('opacity',left);
     if(S.year<=(l.m0+l.m1)/2) text.spot=here;
@@ -293,9 +324,12 @@ const changes=D.events.map(e=>{
   const spec=outcomes[e.id];
   if(!spec || spec[0]==='return') return null;
   const [kind,from,to]=spec;
-  const shape=(color,role)=>el('path',{'data-role':role,fill:color?'var(--f'+color+')':'var(--ink-2)'},languageFields);
+  const shape=color=>crowd(el('path',{fill:'none',class:'atlas-field'},languageFields),color);
   const boundary=el('path',{stroke:'var(--ink-2)','stroke-dasharray':'3 2',fill:'none','stroke-width':1.2},languageFields);
-  return {kind,boundary,base:shape(from,'initial'),target:shape(to,'change'),patch:shape(to,'local')};
+  const state={kind,boundary,base:shape(from),target:shape(to),patch:shape(to)};
+  if(kind==='hold') for(const node of [state.base,state.target,state.patch]) node.muted=true;
+  if(kind==='shift' || kind==='mix') state.target.seed=state.base.seed; // aynı insanlar, yeni dil
+  return state;
 });
 function languageFrame(e,i,show) {
   const state=changes[i];
@@ -303,7 +337,6 @@ function languageFrame(e,i,show) {
   const {kind,boundary,base,target,patch}=state;
   const trace=!show && S.year!==null && S.year>e.y1 && relevantEvent(e);
   const visible=(show || trace) && layerState.areas && layerState.model;
-  for(const path of [base,target,patch,boundary]) path.style.fillOpacity=trace ? '.28' : '';
   boundary.classList.toggle('off',!visible || trace || !layerState.people);
   for(const path of [base,target,patch]) path.classList.toggle('off',!visible || !layerState.languages);
   if(!visible) return;
@@ -312,27 +345,32 @@ function languageFrame(e,i,show) {
   const angle=kind==='hold' ? 24 : -18;
   const area=contour(e.c,radius,angle);
   boundary.setAttribute('d',area);
-  if(kind!=='hold') base.setAttribute('d',area);
-  if(kind!=='hold' && kind!=='partial') target.setAttribute('d',area);
+  if(kind!=='hold') placeArea(base,e.c,radius,angle);
+  if(kind!=='hold' && kind!=='partial') placeArea(target,e.c,radius,angle);
   patch.classList.add('off');
   if(kind==='hold') {
     placeArea(target,[x-29+18*t,y+9],14+7*t,24,.25);
     placeArea(base,[x+4*t,y-3*t],radius-7*t,angle,.56,.68-.30*t);
     boundary.setAttribute('d',base.getAttribute('d'));
   } else if(kind==='partial') {
-    base.setAttribute('opacity',.42-.12*t);
+    base.share=.75-.3*t;
     placeArea(target,[x-8,y+3],4+10*t,-18,.56*t);
     patch.classList.toggle('off',!layerState.languages);
     placeArea(patch,[x+11,y-5],2+7*t,15,.46*t);
   } else {
-    base.setAttribute('opacity',.58*(1-t));
-    target.setAttribute('opacity',kind==='mix' ? .14+.23*t : .58*t);
+    base.share=1-t;
+    target.from=1-t;
+  }
+  if(trace) for(const node of [base,target,patch]) {
+    node.share=node.from+(node.share-node.from)*.45;
   }
 }
+// Bu alanlar haritada zaten duran toplulukları yineler; noktaları iki kez çizilmez.
+const mute=node=>Object.assign(node,{muted:true});
 const pressureFields=D.events.map(e=>{
   if(e.cause!=='push') return null;
   const source=homeOf[e.pushHome || routeOf[e.pressure]?.h]?.f || e.pushFrom?.f;
-  return source ? [footprint(source),footprint(homeOf[routeOf[e.routes[0]].h].f)] : null;
+  return source ? [footprint(source),footprint(homeOf[routeOf[e.routes[0]].h].f)].map(mute) : null;
 });
 function pressureFrame(e,i,show) {
   const fields=pressureFields[i];
@@ -355,11 +393,14 @@ const encounters = D.events.map(event=>{
   const pair = {balkan_pressure:[7,2],manzikert:[2,4],volga_bulgar:[4,5],kadesh:[1,2],afro_pia_contact:[2,1],etruria_contact:[2,7]}[event.id];
   const pusher = event.pressure ? homeOf[routeOf[event.pressure].h].f : 2;
   const branches = (forcedRoutes[event.id] || []).map(id=>({
-    route:routeOf[id],incoming:footprint(pusher),outgoing:footprint(homeOf[routeOf[id].h].f),
+    route:routeOf[id],incoming:mute(footprint(pusher)),outgoing:mute(footprint(homeOf[routeOf[id].h].f)),
     arrow:el('line',{stroke:'var(--f'+pusher+')','stroke-width':2,'stroke-dasharray':'4 3','marker-end':'url(#hla'+pusher+')'},historyMarks)
   }));
   if (outcomes[event.id]) return {icon,branches};
-  return {icon,branches,fields:pair?.map(footprint)};
+  const fields = pair?.map(footprint);
+  // Bu topluluklar haritada zaten var; yalnız Levant'tan kuzeye uzanan kolun ayrı bir rotası yok.
+  fields?.forEach((node,k)=>{ if(event.id!=='afro_pia_contact' || !k) mute(node); });
+  return {icon,branches,fields};
 });
 function eventFrame(event,i,show) {
   const span = event.y1!==null && event.y1!==event.y0 ? ramp(event.y0,event.y1) : .5;
@@ -396,7 +437,9 @@ function interactionFrame(event,i,show) {
     placeArea(outgoing,routeSection(route,p).end,27-(settled ? phase : p)*9);
     for (const [key,value] of Object.entries({x1:sx,y1:sy,x2:x,y2:y})) arrow.setAttribute(key,value);
   }
-  icon.classList.toggle('off',!show || (event.battle && S.year!==event.y0));
+  const clash = event.battle && relevantEvent(event) && S.year!==null ? Math.max(0,1-Math.abs(S.year-event.y0)/20) : 0;
+  icon.classList.toggle('off',event.battle ? !clash : !show);
+  icon.setAttribute('opacity',Math.min(1,clash*2));
   if (!fields) return;
   const end = event.y1 ?? event.y0;
   const active = show && S.year <= end;
@@ -426,8 +469,9 @@ function interactionFrame(event,i,show) {
     placeArea(fields[1],[x+16-12*t,y+6],18+shift,25);
   }
 }
+let crowdsOn = true;
 function updateLayers(hyp) {
-  svg.classList.toggle('borders',layerState.borders);
+  base.classList.toggle('borders',layerState.borders);
   terrain.classList.toggle('off',!layerState.terrain);
   areas.classList.toggle('off',!layerState.areas || S.year===null || !layerState.model);
   gTransfer.classList.toggle('off',!layerState.areas || !layerState.model);
@@ -436,6 +480,7 @@ function updateLayers(hyp) {
   gEnd.classList.toggle('off',!layerState.routes);
   gSamples.classList.toggle('off',!layerState.samples);
   $('#hlRingKey').hidden = !layerState.rings;
+  crowdsOn = layerState.areas && layerState.model;
   cultureMarks.classList.toggle('off',!layerState.culture);
   const names = new Set();
   for (const {r,text} of contexts) {
@@ -465,6 +510,8 @@ function stopPlay(updateAddress = true) {
 const short = y => y.split(/[;(]/)[0].trim().slice(0, 34);
 
 const homeEls = {}, labels = new Map(), rings = [];
+layer.insertBefore(cultureMarks, gLab);
+const pickNames = [0, 1].map(() => el('text', { class: 'hl-pick off' }, gLab));
 const gRingLabels = el('g', { class: 'hl-ringlabels', 'aria-hidden': 'true' }, gLab);
 for (const h of D.homes) {
   const name = D.fams[h.f - 1] + ': ' + h.hyp;
@@ -504,16 +551,21 @@ function curve(r) {
   else { const dx = bx - ax, dy = by - ay; cx = (ax + bx) / 2 - dy * .18; cy = (ay + by) / 2 + dx * .18; }
   return { d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}`, control: [cx, cy], mid: [(ax + 2 * cx + bx) / 4, (ay + 2 * cy + by) / 4] };
 }
+const gGuide = el('g', { class: 'hl-guide off', 'aria-hidden': 'true' });
+layer.insertBefore(gGuide, gRoute);
+const guideCase = el('path', { class: 'hl-guide__case' }, gGuide), guideLine = el('path', { class: 'hl-guide__line' }, gGuide);
 const routeEls = {}, routeCurves = {}, flowEls = {};
 for (const r of D.routes) {
   const h = homeOf[r.h], c = curve(r);
   const p = el('path', { d: c.d, class: 'hl-route', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'marker-end': 'url(#hla' + h.f + ')' }, gRoute);
   routeEls[r.id] = p;
+  el('path', { d: c.d, class: 'hl-hit', 'data-h': r.h, 'data-r': r.id }, gRoute);
   routeCurves[r.id] = c;
   if (h.site) {
     corridors.set(r.id,el('path',{class:'atlas-corridor off',fill:'var(--f'+h.f+')'},areas));
-    routeAreas.set(r.id,footprint(h.f));
-    if (shiftOf.has(r.id)) areas.append(shiftOf.get(r.id).field);
+    const field = Object.assign(footprint(h.f), { route: r });
+    routeAreas.set(r.id, field);
+    if (shiftOf.has(r.id)) shiftOf.get(r.id).field.seed = field.seed;
   }
   flowEls[r.id] = el('circle', { class: 'hl-flow off', 'data-fam': h.f, 'data-r': r.id }, gFlow);
   if (r.y) { const t = el('text', { x: c.mid[0].toFixed(1), y: (c.mid[1] - 5).toFixed(1), class: 'hl-gt', 'data-fam': h.f, 'data-h': r.h, 'data-r': r.id, 'text-anchor': 'middle' }, gGen); t.textContent = short(r.y); }
@@ -577,9 +629,576 @@ const eventEls = D.events.map(event => ({
 }));
 const transferEls = new Map(D.events.filter(event => event.replacement).map(event => {
   const [home, incoming] = event.replacement;
-  const circles = [homeOf[home].f, homeOf[routeOf[incoming].h].f].map(fam => el('path', { class: 'hl-transfer off', fill: 'url(#hlg' + fam + ')' }, gTransfer));
+  const circles = [homeOf[home].f, homeOf[routeOf[incoming].h].f].map(fam => crowd(el('path', { class: 'atlas-field off', fill: 'none' }, gTransfer), fam));
   return [event.id, circles];
 }));
+
+// ---- insan noktaları ----
+// Her nokta yıla ve sıra numarasına bağlıdır: aynı yıl hep aynı görüntüyü verir, zaman durunca nokta da durur.
+const inks = [];
+function readInks() {
+  const style = getComputedStyle(svg);
+  for (let f = 0; f <= 8; f++) inks[f] = style.getPropertyValue(f ? '--f' + f : '--ink-2').trim();
+}
+readInks();
+new MutationObserver(() => { readInks(); drawDots(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const frac = x => x - Math.floor(x);
+const people = new Map(); // her topluluğun noktaları: sıra, yön, uzaklık, gecikme
+function peopleOf(seed) {
+  if (!people.has(seed)) people.set(seed, Array.from({ length: 380 }, (_, i) =>
+    [1, 2, 3, 4].map(n => frac(Math.sin(i * 12.9898 + seed * 78.233 + n * 37.719) * 43758.5453))));
+  return people.get(seed);
+}
+function along(r, t) {
+  const [cx, cy] = routeCurves[r.id].control, u = 1 - t;
+  return [u * u * r.a[0] + 2 * u * t * cx + t * t * r.b[0], u * u * r.a[1] + 2 * u * t * cy + t * t * r.b[1]];
+}
+// ---- karşılaşmalar ----
+// Kim kime ne yapar: [tür, iten aile, itilen aile]. 'push' itme, 'touch' temas, 'mix' karışma, 'war' savaş.
+// Listede olmayan iki topluluk karşılaşırsa eşit davranır: ikisi de ortak kenarda durur, kimse ötekinin içinden geçmez.
+const acts = {
+  afro_pia_contact:[['push',1,2]], ukraine:[['push',2,6]], caucasus:[['push',2,8]], anatolian_tyrsen:[['push',2,7]],
+  turkic_pressure:[['push',2,4]], altai_hold:[['push',2,4],['push',5,4]], altai_return:[['push',5,4]],
+  samoyed:[['push',2,3],['push',4,3]], uralic_pressure:[['push',4,3]], balkan_pressure:[['push',2,7]], tyrsenian_pressure:[['push',2,7]],
+  basque_retreat:[['push',2,6]], iberia_basque:[['touch',2,6]], basque_tyrsen:[['touch',6,7]], sogdia:[['touch',2,4]],
+  berber_iberia:[['touch',1,2]], basque_iberia:[['touch',2,6]], hungarian_contact:[['touch',2,3]], oghuz_iranian:[['push',4,2],['mix',4,2]],
+  etruria_contact:[['mix',2,7]], ural_altai_mix:[['mix',3,0]], local_lena:[['mix',3,0]],
+  kadesh:[['war',1,2]], manzikert:[['war',4,2]], volga_bulgar:[['war',5,4]],
+  cause_hk_pia_tohar:[['push',1,2]], cause_hk_pia_yamnaya:[['push',1,2]], cause_hk_nah_kuzey:[['push',2,8]], cause_hk_ural_altay:[['push',5,3]],
+  cause_hk_turk_fatyanovo:[['push',3,4]], cause_hi_yam_orta:[['push',4,2]], cause_hi_yam_guney:[['push',4,2]], cause_hi_yunan:[['push',4,2]],
+  cause_hk_tirsen_ret:[['push',2,7]], cause_hk_turk_ogur:[['push',3,4]], cause_hk_ural_macar:[['push',4,3]],
+};
+const dealings = D.events.filter(e => acts[e.id]).flatMap(e => {
+  const route = e.id.startsWith('cause_') && routeOf[e.routes[0]];
+  const y0 = e.y0 ?? e.at, y1 = route ? Math.min(route.y1, y0 + 500) : e.y1 ?? y0; // yola çıkaran itme, yolun başında biter
+  return acts[e.id].map(([kind, a, b]) => ({ e, kind, a, b, y0, y1, route }));
+});
+const ease = t => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+// Olay birden başlamaz: önce yaklaşma, sonunda durulma vardır.
+function weight(deal) {
+  if (S.year === null || !relevantEvent(deal.e)) return 0;
+  if (deal.kind === 'war') return ease(1.6 - Math.abs(S.year - deal.y0) / 14);
+  const lead = Math.min(200, Math.max(40, (deal.y1 - deal.y0) * .4));
+  return ease((S.year - deal.y0 + lead) / (lead * 1.4)) * ease((deal.y1 + lead - S.year) / lead);
+}
+const reachOf = (rim, ux, uy) => { let m = 0; for (const [x, y] of rim) { const d = x * ux + y * uy; if (d > m) m = d; } return m; };
+const widest = rim => rim.size ??= Math.max(...rim.map(([x, y]) => Math.hypot(x, y)));
+function encounter(live) {
+  for (const node of live) { node.fronts = []; node.arm = null; }
+  if (S.year === null) return;
+  const active = dealings.map(deal => ({ ...deal, w: weight(deal) })).filter(deal => deal.w > 0);
+  for (let i = 0; i < live.length; i++) for (let j = 0; j < i; j++) {
+    const a = live[i], b = live[j];
+    if (a.family === b.family || a.seed === b.seed) continue;
+    const dx = b.point[0] - a.point[0], dy = b.point[1] - a.point[1], d = Math.hypot(dx, dy);
+    if (d < 4 || d > (widest(a.rim) + widest(b.rim)) * 1.1) continue;
+    const ux = dx / d, uy = dy / d, ea = reachOf(a.rim, ux, uy), eb = reachOf(b.rim, -ux, -uy), over = ea + eb - d;
+    if (over < -.3 * Math.min(ea, eb)) continue;
+    const mx = a.point[0] + dx / 2, my = a.point[1] + dy / 2;
+    let lean = 0, mixed = 0, touch = 0; // lean > 0: b iter, a çekilir
+    for (const { e, kind, a: from, b: to, w } of active) {
+      if (Math.hypot(e.c[0] - mx, e.c[1] - my) > 120) continue;
+      const pushed = from === b.family && to === a.family ? 1 : from === a.family && to === b.family ? -1 : 0;
+      if (!pushed) continue;
+      if (kind === 'push') lean += pushed * w;
+      else if (kind === 'mix') mixed = Math.max(mixed, w);
+      else if (kind === 'touch') touch = Math.max(touch, w);
+    }
+    lean = Math.max(-1, Math.min(1, lean));
+    if (mixed >= 1) continue;
+    for (const [node, foe, s, e, y] of [[a, b, 1, ea, .5 + .42 * lean], [b, a, -1, eb, .5 - .42 * lean]]) {
+      const stop = Math.max(-.2 * e, e - Math.max(0, over) * y * (1 - mixed)); // ön safın merkeze uzaklığı
+      // İtilenin kenarı itenin çevresinde içeri çöker; eşit karşılaşmada sınır düze yakındır.
+      const bend = (d - stop) * (y > .5 ? 6 - 5 * (y - .5) / .42 : 6);
+      node.fronts.push({ x: node.point[0] + s * ux * (stop + bend), y: node.point[1] + s * uy * (stop + bend), bend, soft: Math.max(3, e * .38), touch });
+    }
+  }
+  // İten uzaktaysa ondan öbürüne seyrek bir kol uzanır; savaşta iki tarafın da ön safı cepheye gelir.
+  const nearest = (family, c) => live.filter(n => n.family === family).map(n => ({ n, d: Math.hypot(n.point[0] - c[0], n.point[1] - c[1]) })).sort((p, q) => p.d - q.d)[0]?.n;
+  for (const { e, kind, a, b, w, route } of active) {
+    if (kind !== 'push' && kind !== 'war') continue;
+    const target = nearest(b, route ? along(route, Math.max(0, routeProgress(route))) : e.c), from = nearest(a, target?.point || e.c);
+    if (!from || !target) continue;
+    if (kind === 'war') {
+      const ang = Math.atan2(target.point[1] - from.point[1], target.point[0] - from.point[0]), ux = Math.cos(ang), uy = Math.sin(ang);
+      from.arm = { x: e.c[0] - ux * 6, y: e.c[1] - uy * 6, ux, uy, w, war: true };
+      target.arm = { x: e.c[0] + ux * 6, y: e.c[1] + uy * 6, ux: -ux, uy: -uy, w, war: true };
+      continue;
+    }
+    const dx = target.point[0] - from.point[0], dy = target.point[1] - from.point[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    const gap = d - reachOf(from.rim, ux, uy) - reachOf(target.rim, -ux, -uy);
+    if (gap < 5 || from.arm) continue;
+    const far = Math.min(d - reachOf(target.rim, -ux, -uy) - 3, reachOf(from.rim, ux, uy) + 70);
+    from.arm = { x: from.point[0] + ux * far, y: from.point[1] + uy * far, ux, uy, w };
+  }
+}
+function scatter(node, plot) {
+  const { point, rim, seed, from, share, route } = node, crew = peopleOf(seed);
+  let area = 0;
+  rim.forEach(([ax, ay], i) => { const [bx, by] = rim[(i + 1) % rim.length]; area += Math.abs(ax * by - ay * bx) / 2; });
+  const count = Math.min(380, Math.round(area * .066) + 6);
+  const progress = route ? routeProgress(route) : 1, moving = progress > 0 && progress < 1;
+  for (let i = 0; i < count; i++) {
+    const [rank, way, far, delay] = crew[i];
+    if (rank < from || rank >= share) continue;
+    const turn = way * rim.length, k = Math.floor(turn), part = turn - k, reach = Math.sqrt(far);
+    const a = rim[k], b = rim[(k + 1) % rim.length];
+    let dx = (a[0] + (b[0] - a[0]) * part) * reach, dy = (a[1] + (b[1] - a[1]) * part) * reach, at = point;
+    if (moving) { // kol bir leke gibi değil, uzayan bir kafile gibi ilerler
+      const own = Math.min(1, Math.max(0, progress * 1.45 - .45 * delay));
+      at = along(route, own);
+      dx *= .45 + .55 * own; dy *= .45 + .55 * own;
+    }
+    let px = at[0] + dx, py = at[1] + dy;
+    if (node.fronts) for (const front of node.fronts) {
+      if (front.touch > delay && i % 9 === 0) continue; // temasta birkaç kişi öbür tarafa geçer
+      const vx = px - front.x, vy = py - front.y, d = Math.hypot(vx, vy) || 1, edge = front.bend + front.soft;
+      if (d >= edge) continue;
+      const to = (front.bend + front.soft * Math.exp((d - edge) / front.soft) + far * 1.6) / d;
+      const nx = front.x + vx * to, ny = front.y + vy * to;
+      if (Number.isFinite(terrainCost(nx, ny))) { px = nx; py = ny; }
+    }
+    const arm = node.arm;
+    if (arm && i % 6 === 0) {
+      const go = arm.war ? ease(arm.w * 1.5 - .5 * delay) : arm.w * (.2 + .8 * delay), side = (way - .5) * (arm.war ? 20 : 7), back = arm.war ? far * 6 : 0;
+      px += (arm.x - arm.uy * side - arm.ux * back - px) * go;
+      py += (arm.y + arm.ux * side - arm.uy * back - py) * go;
+    }
+    plot(px, py, i);
+  }
+}
+const compare = { at: 0, to: 0, home: null, h: null };
+// ---- devlet sınırları ----
+// Sayfa açıldıktan sonra yüklenir; ilk yazılı devletlerden (MÖ 3400) önce çizilecek sınır yoktur.
+let states = null;
+const coastPath = new Path2D();
+function unpack(path, q) {
+  let x = q[0], y = q[1];
+  path.moveTo(x, y);
+  for (let i = 2; i < q.length; i += 2) path.lineTo(x += q[i], y += q[i + 1]);
+}
+function loadStates() {
+  fetch(dotCanvas.dataset.states).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+    for (const q of data.coast) unpack(coastPath, q);
+    states = data.rows.map(([name, y0, y1, area, rings]) => ({ name: data.names[name][hkT(0, 1)], y0, y1, area, rings }));
+    drawDots();
+  }).catch(() => {}); // sınırlar yüklenmezse harita onlarsız çalışır
+}
+const statesNow = () => !states || !layerState.states || S.year === null || compare.at > 0 ? [] : states.filter(s => S.year >= s.y0 && S.year <= s.y1);
+function pathOf(state) { // koordinatlar yarım birimdir
+  if (!state.path) { state.path = new Path2D(); for (const q of state.rings) { unpack(state.path, q); state.path.closePath(); } state.rings = null; }
+  return state.path;
+}
+const landShape = new Path2D(land), sheet = document.createElement('canvas');
+let sheetKey = '';
+function drawStates(ctx, { x, y, fit, unit }) {
+  const zoom = fit / unit, shown = statesNow().filter(s => s.area * zoom * zoom > 260); // küçükler yakınlaşınca görünür
+  if (!shown.length) return;
+  const { width, height } = ctx.canvas, key = [width, height, V[0], V[1], fit, inks[0], ...shown.map(s => s.name + s.y0)].join();
+  if (key !== sheetKey) {
+    sheetKey = key;
+    sheet.width = width; sheet.height = height;
+    const pen = sheet.getContext('2d'), left = x - V[0] * fit, top = y - V[1] * fit;
+    pen.setTransform(fit / 2, 0, 0, fit / 2, left, top);
+    pen.strokeStyle = inks[0]; pen.lineJoin = 'round'; pen.lineWidth = 1.1 * unit / (fit / 2);
+    for (const s of shown) pen.stroke(pathOf(s));
+    // Kıyı zaten haritada çizili; oraya düşen sınır silinir.
+    pen.setTransform(fit, 0, 0, fit, left, top);
+    pen.globalCompositeOperation = 'destination-in';
+    pen.fill(landShape);
+    pen.globalCompositeOperation = 'destination-out';
+    pen.lineJoin = pen.lineCap = 'round'; pen.lineWidth = 5;
+    pen.stroke(coastPath);
+    pen.globalCompositeOperation = 'source-over';
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, V[2] * fit, V[3] * fit); ctx.clip();
+  ctx.globalAlpha = .4 + .3 * Math.min(1, Math.max(0, (S.year + 3400) / 4500)); // sınırlar yakın dönemde belirginleşir
+  ctx.drawImage(sheet, 0, 0);
+  ctx.restore();
+}
+const probe = document.createElement('canvas').getContext('2d');
+const stateAt = ([x, y]) => statesNow().filter(s => probe.isPointInPath(pathOf(s), x * 2, y * 2)).sort((a, b) => a.area - b.area)[0]?.name || '';
+let tipReady = false;
+const liveCrowds = () => crowds.filter(node => !node.muted && node.rim && node.share > node.from && !node.classList.contains('off'));
+// ---- halkların alanları ----
+// tools/harita/alanlar.py hazırlar: her yıl dilimi için ızgarada halk numarası ve yoğunluk. Yüklenmezse eski topluluk noktaları kalır.
+let zones = null;
+async function loadZones() {
+  const answer = await fetch(dotCanvas.dataset.zones);
+  if (!answer.ok) throw new Error(answer.status);
+  const data = await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const size = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
+  const { w, h, years, ids, info } = head, n = w * h;
+  const peoples = [null, ...ids.map((id, i) => {
+    const [family, en, tr, shortEn, shortTr] = info[i] || [], route = routeOf[id], home = homeOf[id];
+    return { id, family: info[i] ? family : (home || homeOf[route.h]).f, name: info[i] && hkT(en, tr), short: shortEn && hkT(shortEn, shortTr),
+      disputed: id.startsWith('d_') && !family, route, home, shift: route && shiftOf.get(id) };
+  })];
+  zones = { w, h, years, peoples, ids: new Set(ids),
+    who: years.map((_, i) => new Uint8Array(data, 4 + size + i * (n + n / 4), n)), lev: years.map((_, i) => new Uint8Array(data, 4 + size + i * (n + n / 4) + n, n / 4)) };
+  draw();
+}
+const zonesOn = () => !!zones && crowdsOn && S.year !== null && !(compare.at > 0);
+function zoneSlot() { // iki dilim ve aradaki yer
+  const { years } = zones;
+  let i = years.findLastIndex(y => y <= S.year);
+  if (i < 0) i = 0;
+  const j = Math.min(years.length - 1, i + 1);
+  return { i, j, t: i === j ? 0 : Math.max(0, (ordinal(S.year) - ordinal(years[i])) / (ordinal(years[j]) - ordinal(years[i]))) };
+}
+const turnedShare = people => people.shift && layerState.languages ? people.shift.share * ramp(people.shift.y0, people.shift.y1) : 0;
+const cellOf = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : Math.floor(y * zones.h / H) * zones.w + Math.floor(x * zones.w / W);
+const denseAt = (i, c) => zones.lev[i][c >> 2] >> (c & 3) * 2 & 3;
+const zoneSheet = document.createElement('canvas'), LEVELS = [.3, .6, .85, 1];
+let zoneKey = '', zonePixels = null;
+function hexOf(text) { const v = text.replace('#', ''); return [0, 2, 4].map(i => parseInt(v.length === 3 ? v[i / 2] + v[i / 2] : v.slice(i, i + 2), 16)); }
+function paintZones() {
+  const { i, j, t } = zoneSlot(), { w, h, who, peoples } = zones, key = [S.year, S.fam, layerState.languages, ...inks].join();
+  if (key === zoneKey) return;
+  zoneKey = key;
+  if (!zonePixels) { zoneSheet.width = w; zoneSheet.height = h; zonePixels = zoneSheet.getContext('2d').createImageData(w, h); }
+  const colours = inks.map(hexOf), out = zonePixels.data, dark = document.documentElement.dataset.theme === 'dark', full = dark ? .36 : .3;
+  const tone = peoples.map(p => {
+    if (!p) return [0, 0, 0, 0];
+    const share = turnedShare(p), a = colours[p.family], b = p.shift ? colours[p.shift.to] : a;
+    const mine = !S.fam || p.family === S.fam || share > 0 && p.shift.to === S.fam;
+    return [...a.map((v, k) => v + (b[k] - v) * share), full * (p.family ? 1 : .55) * (mine ? 1 : .3)];
+  });
+  const A = who[i], B = who[j], parts = [[A, i, 1 - t], [B, j, t]];
+  for (let c = 0, o = 0; c < A.length; c++, o += 4) {
+    let r = 0, g = 0, b = 0, sum = 0;
+    for (const [grid, slice, part] of parts) {
+      const k = grid[c];
+      if (!k || !part) continue;
+      let alpha = part * tone[k][3] * LEVELS[denseAt(slice, c)];
+      if (!peoples[k].family) { // komşu iki gri aile arasında ince, açık bir dikiş
+        const e = grid[c + 1], s = grid[c + w];
+        if (e && e !== k && !peoples[e].family || s && s !== k && !peoples[s].family) alpha *= .3;
+      }
+      r += tone[k][0] * alpha; g += tone[k][1] * alpha; b += tone[k][2] * alpha; sum += alpha;
+    }
+    if (sum) { out[o] = r / sum; out[o + 1] = g / sum; out[o + 2] = b / sum; }
+    out[o + 3] = sum * 255;
+  }
+  zoneSheet.getContext('2d').putImageData(zonePixels, 0, 0);
+}
+let grains = null; // sabit nokta yerleri: x, y ve beş sabit sayı
+function grainsOf(step) {
+  if (grains?.step === step) return grains;
+  const list = [];
+  for (let row = 0; row * step * .866 < H; row++) for (let col = 0; col * step < W; col++) {
+    const [a, b, c, d, e] = [1, 2, 3, 4, 5].map(n => frac(Math.sin(col * 12.9898 + row * 78.233 + n * 37.719) * 43758.5453));
+    const x = (col + .5 * (row % 2)) * step + (a - .5) * step * .62, y = row * step * .866 + (b - .5) * step * .62;
+    if (Number.isFinite(terrainCost(x, y))) list.push([x, y, c, d, e, a]);
+  }
+  return grains = Object.assign(list, { step });
+}
+function zonePeople(x, y, i, j, t, pick) {
+  const c = cellOf(x, y), slice = pick < t ? j : i;
+  return c < 0 ? null : { k: zones.who[slice][c], level: denseAt(slice, c) };
+}
+// Yerinde duran bir halkın itmesi: iki alanın sınırında itenin noktaları öbür tarafa akar.
+// Yalnız olayın kendi yıllarında ve iten kol yola çıktıktan sonra görünür. Yoldaki kolun
+// kafilesi zaten itmeyi gösterir, burada yinelenmez.
+let pushKey = '', pushList = [], spots = null;
+function spotsOf(slice) { // ailelere göre alan noktaları; dilim değişene kadar saklanır
+  if (spots?.slice === slice) return spots;
+  const { w, h, peoples } = zones, grid = zones.who[slice], list = Array.from({ length: 9 }, () => []);
+  for (let r = 0; r < h; r += 2) for (let q = 0; q < w; q += 2) { const k = grid[r * w + q]; if (k) list[peoples[k].family].push((q + .5) * W / w, (r + .5) * H / h); }
+  return spots = Object.assign(list, { slice });
+}
+function pushesNow() {
+  const key = [S.year, S.fam, S.hyp, layerState.events, layerState.model].join();
+  if (key === pushKey) return pushList;
+  pushKey = key; pushList = [];
+  if (S.year === null || !crowdsOn || compare.at > 0) return pushList;
+  const { i, j, t } = zoneSlot(), seen = new Map();
+  for (const d of dealings) {
+    const during = d.kind === 'push' && S.year >= d.e.y0 && S.year <= (d.e.y1 ?? d.e.y0) && relevantEvent(d.e);
+    const strength = during ? Math.min(1, .35 + Math.min(S.year - d.e.y0, d.e.y1 - S.year) / 80) : 0, by = routeOf[d.e.pressure], c = d.route ? d.route.a : d.e.c;
+    if (!strength || by && S.year < by.y0) continue;
+    if (by && S.year < by.y1 && d.e.id !== 'cause_hk_ural_macar') continue; // Macarları iten Peçeneklerin ayrı kolu yok
+    const id = [d.a, d.b, Math.round(c[0] / 20), Math.round(c[1] / 20)].join(), old = seen.get(id);
+    if (old) { old.w = Math.max(old.w, strength); continue; }
+    let n = 0, tx = 0, ty = 0, near = 1e9, edge = null;
+    const own = spotsOf(t > .5 ? j : i), theirs = own[d.b], ours = own[d.a];
+    for (let m = 0; m < theirs.length; m += 2) if ((theirs[m] - c[0]) ** 2 + (theirs[m + 1] - c[1]) ** 2 < 3600) { n++; tx += theirs[m]; ty += theirs[m + 1]; }
+    if (!n && !d.route) continue;
+    if (n) { tx /= n; ty /= n; } else [tx, ty] = c;
+    for (let m = 0; m < ours.length; m += 2) { const far = (ours[m] - tx) ** 2 + (ours[m + 1] - ty) ** 2; if (far < near) { near = far; edge = [ours[m], ours[m + 1]]; } }
+    near = Math.sqrt(near);
+    if (!edge || near > 160 || near < 4) continue;
+    const item = { a: d.a, b: d.b, w: strength, edge, d: near, u: [(tx - edge[0]) / near, (ty - edge[1]) / near] };
+    seen.set(id, item); pushList.push(item);
+  }
+  return pushList;
+}
+function drawPushes(add) {
+  for (const { a, w, edge, d, u } of pushesNow()) for (let n = 1; n <= 44; n++) {
+    const [p, q, s] = [1, 2, 3].map(m => frac(Math.sin(n * 12.9898 + m * 78.233) * 43758.5453));
+    if (s > w) continue;
+    const go = frac(p + (S.year + 8000) / 260), on = -26 + go * (26 + Math.min(d, 48)), side = (q - .5) * (34 - 16 * go);
+    const px = edge[0] + u[0] * on - u[1] * side, py = edge[1] + u[1] * on + u[0] * side;
+    if (Number.isFinite(terrainCost(px, py))) add(a, px, py);
+  }
+}
+function drawZones(ctx, { x, y, fit, unit }) {
+  paintZones();
+  ctx.save();
+  ctx.translate(x - V[0] * fit, y - V[1] * fit); ctx.scale(fit, fit);
+  ctx.beginPath(); ctx.rect(V[0], V[1], V[2], V[3]); ctx.clip(); ctx.clip(landShape);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(zoneSheet, 0, 0, W, H);
+  ctx.restore();
+  const { i, j, t } = zoneSlot(), { peoples } = zones, small = fit / unit * V[2] < 560, size = unit * Math.min(2.4, (small ? .85 : 1) * Math.sqrt(FW / V[2]));
+  // Temas, karışma ve savaşta iki tarafın noktaları ortak kenarda birbirine karışır.
+  const deals = dealings.filter(d => d.kind !== 'push').map(d => ({ ...d, w: weight(d) })).filter(d => d.w > 0), paths = new Map(), pushes = pushesNow();
+  for (const [px, py, turn, keep, pick, way] of grainsOf(small ? 15.6 : 12.6)) {
+    if (px < V[0] || py < V[1] || px > V[0] + V[2] || py > V[1] + V[3]) continue;
+    const spot = zonePeople(px, py, i, j, t, pick);
+    if (!spot?.k || keep > LEVELS[spot.level]) continue;
+    const people = peoples[spot.k];
+    let family = turn < turnedShare(people) ? people.shift.to : people.family;
+    for (const d of deals) if ((d.a === family || d.b === family) && Math.hypot(px - d.e.c[0], py - d.e.c[1]) < 90) {
+      const near = zonePeople(px + Math.cos(way * 6.283) * 22 * d.w * keep, py + Math.sin(way * 6.283) * 22 * d.w * keep, i, j, t, pick), other = near?.k && peoples[near.k].family;
+      if (other && other !== family && (other === d.a || other === d.b)) { family = other; break; }
+    }
+    const faint = !family || S.fam && family !== S.fam, key = family * 2 + (faint ? 1 : 0);
+    if (!paths.has(key)) paths.set(key, new Path2D());
+    let mx = px, my = py; // itilen halkın sınırdaki noktaları içeri çekilir
+    for (const p of pushes) if (p.b === family) {
+      const near = Math.hypot(px - p.edge[0], py - p.edge[1]), shift = near < 45 ? 14 * p.w * (1 - near / 45) : 0;
+      if (shift && Number.isFinite(terrainCost(mx + p.u[0] * shift, my + p.u[1] * shift))) { mx += p.u[0] * shift; my += p.u[1] * shift; }
+    }
+    const sx = x + (mx - V[0]) * fit, sy = y + (my - V[1]) * fit, path = paths.get(key);
+    path.moveTo(sx + size, sy); path.arc(sx, sy, size, 0, 7);
+  }
+  for (const [key, path] of paths) { ctx.globalAlpha = key & 1 ? .3 : .62; ctx.fillStyle = inks[key >> 1]; ctx.fill(path); }
+  ctx.globalAlpha = 1;
+}
+// Sekiz ailenin dışındaki büyük alanların adı: alanın ortasına en yakın kendi hücresinde.
+let greyNames = null, labelRects = []; // labelRects: öbür adların yerleri; gri adlar onlara yer verir
+function namesOf(slice) {
+  if (greyNames?.slice === slice) return greyNames;
+  const { w, who, peoples } = zones, grid = who[slice], sums = new Map(), best = new Map();
+  for (let c = 0; c < grid.length; c++) {
+    const name = grid[c] && peoples[grid[c]].short;
+    if (!name) continue;
+    if (!sums.has(name)) sums.set(name, [0, 0, 0]);
+    const s = sums.get(name); s[0]++; s[1] += c % w; s[2] += Math.floor(c / w);
+  }
+  for (let c = 0; c < grid.length; c++) {
+    const name = grid[c] && peoples[grid[c]].short;
+    if (!name) continue;
+    const [n, sx, sy] = sums.get(name), d = Math.hypot(c % w - sx / n, Math.floor(c / w) - sy / n);
+    if (!(best.get(name)?.d <= d)) best.set(name, { d, x: (c % w + .5) * W / w, y: (Math.floor(c / w) + .5) * H / zones.h, size: n * (W / w) ** 2 });
+  }
+  return greyNames = Object.assign([...best].map(([name, b]) => ({ name, ...b })), { slice });
+}
+function drawNames(ctx, { x, y, fit, unit }) {
+  if (S.fam) return;
+  const { i, j, t } = zoneSlot(), zoom = fit / unit;
+  ctx.save();
+  ctx.font = '500 ' + 11 * unit + 'px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3 * unit; ctx.strokeStyle = getComputedStyle(box).getPropertyValue('--land'); ctx.fillStyle = inks[0];
+  for (const { name, x: px, y: py, size } of namesOf(t > .5 ? j : i)) {
+    const sx = x + (px - V[0]) * fit, sy = y + (py - V[1]) * fit, half = ctx.measureText(name).width / 2 + 4 * unit;
+    if (size * zoom * zoom < 1500 || px < V[0] || py < V[1] + 20 / zoom || py > V[1] + V[3] - 8 / zoom || sx - half < x || sx + half > x + V[2] * fit) continue;
+    const wide = half / fit, high = 8 / zoom;
+    if (labelRects.some(r => px - wide < r[2] && px + wide > r[0] && py - high < r[3] && py + high > r[1])) continue;
+    ctx.strokeText(name, sx, sy); ctx.fillText(name, sx, sy);
+  }
+  ctx.restore();
+}
+// Alan verisi olan halkın daire biçimli noktaları çizilmez; yalnız yolda olanlar kalır.
+const travels = node => { const r = node.route, p = r ? routeProgress(r) : 1; return p > 0 && p < 1; };
+const idOf = node => (node.branch || node.route || node.home)?.id;
+const crowdsShown = () => zonesOn() ? liveCrowds().filter(n => n.route?.id !== 'hk_tirsen_on_bati' && (travels(n) || known(n) && !zones.ids.has(idOf(n)) && !(n.route && S.year > n.route.y1 + 500))) : liveCrowds();
+function zoneAt([x, y]) {
+  if (!zonesOn()) return null;
+  const { i, j, t } = zoneSlot(), c = cellOf(x, y), slice = t > .5 ? j : i, k = c < 0 ? 0 : zones.who[slice][c];
+  if (!k || !Number.isFinite(terrainCost(x, y))) return null;
+  const people = zones.peoples[k], turned = turnedShare(people) >= .5;
+  return { zone: true, people, family: turned ? people.shift.to : people.family, turned: turned && people.shift.field.turned, route: people.route, home: people.home, point: [x, y], rim: [] };
+}
+function drawDots(target, view) {
+  const ctx = target || dotCanvas.getContext('2d');
+  let frame = view;
+  if (!target) {
+    const box = mapSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
+    if (!w || !h) return;
+    if (dotCanvas.width !== w || dotCanvas.height !== h) { dotCanvas.width = w; dotCanvas.height = h; }
+    ctx.clearRect(0, 0, w, h);
+    const fit = Math.min(w / V[2], h / V[3]);
+    frame = { x: (w - V[2] * fit) / 2, y: (h - V[3] * fit) / 2, fit, unit: dpr };
+  }
+  if (zonesOn()) drawZones(ctx, frame);
+  drawStates(ctx, frame);
+  if (zonesOn() && !frame.plain) drawNames(ctx, frame);
+  if (!crowdsOn) return;
+  const { x, y, fit, unit } = frame;
+  const size = unit * Math.min(3.4, (fit / unit * V[2] < 560 ? 1.25 : 1.6) * Math.sqrt(FW / V[2]));
+  const groups = new Map();
+  const add = (family, faint, node) => {
+    const key = family * 2 + (faint ? 1 : 0);
+    if (!groups.has(key)) groups.set(key, new Path2D());
+    const path = groups.get(key);
+    scatter(node, (px, py) => {
+      const sx = x + (px - V[0]) * fit, sy = y + (py - V[1]) * fit;
+      path.moveTo(sx + size, sy);
+      path.arc(sx, sy, size, 0, 7);
+    });
+  };
+  const swap = compare.at > 0 && compare.home;
+  const live = crowdsShown();
+  encounter(swap ? [] : live);
+  if (swap) for (const node of live) node.fronts = node.arm = null;
+  for (const node of live) {
+    if (swap && node.family === S.fam) continue;
+    add(node.family, S.fam && node.family !== S.fam || swap, node);
+  }
+  if (swap) {
+    const p = compare.at, [a, b] = [compare.home.c, compare.h.c];
+    const point = a.map((v, i) => v + (b[i] - v) * p), radius = compare.home.r + (compare.h.r - compare.home.r) * p;
+    add(S.fam, false, { point, rim: rimOf(point, radius, 0, 1), seed: 3, from: 0, share: 1 });
+  }
+  if (zonesOn()) drawPushes((family, px, py) => {
+    const key = family * 2;
+    if (!groups.has(key)) groups.set(key, new Path2D());
+    const sx = x + (px - V[0]) * fit, sy = y + (py - V[1]) * fit;
+    groups.get(key).moveTo(sx + size, sy); groups.get(key).arc(sx, sy, size, 0, 7);
+  });
+  for (const [key, path] of [...groups].sort(([a], [b]) => (b & 1) - (a & 1))) {
+    ctx.globalAlpha = key & 1 ? .2 : .88;
+    ctx.fillStyle = inks[key >> 1];
+    ctx.fill(path);
+  }
+  ctx.globalAlpha = 1;
+  if (!target && tipReady) placeTip();
+}
+// ---- tıklanan ya da üzerine gelinen topluluğun adı ----
+// Kola göre halk adı; yanında yıl olan ad o yıldan sonra geçerlidir.
+const folk = {
+  aa_misir:[hkT('Egyptians','Mısırlılar')], aa_berberi:[hkT('Ancestors of the Berbers','Berberilerin ataları'),[-1000,hkT('Berbers','Berberiler')]],
+  aa_kusi:[hkT('Cushitic and Omotic speakers','Kuşi ve Omotik konuşurları')], aa_cad:[hkT('Chadic speakers','Çadça konuşurları')],
+  aa_sami_akad:[hkT('Akkadians','Akadlar'),[-600,hkT('Aramaic speakers','Aramice konuşanlar')],[700,hkT('Arabic speakers','Arapça konuşanlar')]],
+  aa_guneysami:[hkT('South Semitic speakers','Güney Sami konuşurları'),[700,hkT('Arabic speakers','Arapça konuşanlar')]], aa_etiyosami:[hkT('Ethio-Semitic speakers','Etiyo-Sami konuşurları')],
+  hk_pia_anadolu:[hkT('Anatolian branch','Anadolu kolu'),[-1180,hkT('Phrygians and Luwians','Frigler ve Luviler')],[1,hkT('Greek speakers of Anatolia','Anadolu’nun Yunanca konuşanları')]],
+  hk_pia_kanes:[hkT('Hittites','Hititler'),[-1180,hkT('Phrygians and Luwians','Frigler ve Luviler')],[1,hkT('Greek speakers of Anatolia','Anadolu’nun Yunanca konuşanları')]], hk_pia_tohar:[hkT('Tocharians','Toharlar')],
+  hk_pia_yamnaya:['Yamnaya',[-2500,hkT('Indo-European peoples of the steppe','Bozkırın Hint-Avrupa toplulukları')],[-700,hkT('Scythians','İskitler')],[-200,hkT('Sarmatians','Sarmatlar')],[370,hkT('Alans','Alanlar')]], hi_yam_orta:[hkT('Corded Ware','İp Baskılı Seramik toplulukları'),[-1000,hkT('Germanic and Balto-Slavic speakers','Germen ve Balto-Slav konuşurları')]],
+  hi_iberya:[hkT('Bell Beaker','Çan Biçimli Kap toplulukları'),[-1000,hkT('Indo-European speakers of Iberia','İberya’nın Hint-Avrupa konuşurları')],[1,hkT('Latin speakers of Iberia','İberya’nın Latince konuşanları')],[700,hkT('Romance speakers','Roman dilleri konuşanlar')]],
+  hi_yam_guney:[hkT('Ancestors of the Armenians','Ermenilerin ataları'),[-600,hkT('Armenians','Ermeniler')]],
+  hi_sintasta:[hkT('Sintashta','Sintaşta toplulukları'),[-1500,hkT('Iranian speakers of the steppe','Bozkırın İran dilli halkları')]],
+  hi_hintiran:[hkT('Indo-Aryans','Hint-Aryanlar')], hi_yunan:[hkT('Mycenaean Greeks','Miken Yunanları'),[-1100,hkT('Greeks','Yunanlar')]],
+  hi_italik:[hkT('Italic peoples','İtalik halklar'),[-300,hkT('Romans','Romalılar')],[700,hkT('Romance speakers','Roman dilleri konuşanlar')]],
+  hk_ural_fenno:[hkT('Ancestors of the Finns and Saami','Fin ve Saamilerin ataları')], hk_ural_ugor:[hkT('Ugrians','Ugorlar')], hk_ural_samoyed:[hkT('Samoyeds','Samoyedler')],
+  hk_ural_altay:[hkT('Small Uralic branches','Küçük Ural kolları')], hk_ural_macar:[hkT('Hungarians','Macarlar')],
+  hk_turk_dogu:[hkT('Common Turkic branch','Ortak Türk kolu'),[552,hkT('Göktürks','Göktürkler')],[744,hkT('Uyghurs','Uygurlar')],[840,hkT('Turkic peoples of Mongolia','Moğolistan’ın Türk halkları')]],
+  hk_turk_ogur:[hkT('Oghurs','Oğurlar'),[700,hkT('Volga Bulgars','Volga Bulgarları')],[1300,hkT('Turkic peoples of the Volga','Volga’nın Türk halkları')]], hk_turk_fatyanovo:['Fatyanovo-Balanovo'],
+  tr_bati:[hkT('Hun-period steppe nomads','Hun dönemi bozkır göçebeleri'),[400,hkT('Turkic peoples of the steppe','Bozkırın Türk halkları')]],
+  tr_oguz:[hkT('Oghuz','Oğuzlar'),[1200,hkT('Turkmens','Türkmenler')]], tr_anadolu:[hkT('Seljuk Turkmens','Selçuklu Türkmenleri'),[1300,hkT('Turks of Anatolia','Anadolu Türkleri')]],
+  mo_imparatorluk:[hkT('Mongols','Moğollar')], hk_bask_bati:[hkT('Ancestors of the Basques','Baskların ataları'),[1,hkT('Basques','Basklar')]],
+  hk_tirsen_etruria:[hkT('Etruscans','Etrüskler')], hk_tirsen_limni:[hkT('Lemnians','Limniler')], hk_tirsen_ret:[hkT('Raetians','Raetler')], hk_tirsen_on_bati:[hkT('Proto-Tyrsenians','Ön Tirsenler')],
+  hk_nah_kuzey:[hkT('Ancestors of the Chechens and Ingush','Çeçen ve İnguşların ataları')],
+  shift_limni:[hkT('Greek speakers','Yunanca konuşanlar')], shift_raetia:[hkT('Latin speakers','Latince konuşanlar'),[700,hkT('Romance speakers','Roman dilleri konuşanlar')]], shift_etruria:[hkT('Latin speakers','Latince konuşanlar'),[700,hkT('Romance speakers','Roman dilleri konuşanlar')]],
+  shift_karadeniz:[hkT('Kipchaks (Cumans)','Kıpçaklar (Kumanlar)'),[1300,hkT('Turkic peoples of the Golden Horde','Altın Orda’nın Türk halkları')]],
+  shift_kazak:[hkT('Turkic speakers','Türk dilleri konuşanlar')], shift_tarim:[hkT('Uyghurs','Uygurlar')], shift_mogolistan:[hkT('Mongols','Moğollar')], shift_anadolu:[hkT('Turkish speakers','Türkçe konuşanlar')],
+};
+const known = node => node.zone || node.local || node.home || node.route || node.branch;
+function nameOf(node) {
+  // Olayın kendi noktaları, yanındaki aynı aileden topluluğun adını taşır.
+  if (!known(node)) node = liveCrowds().filter(n => known(n) && n.family === node.family).map(n => ({ n, d: Math.hypot(n.point[0] - node.point[0], n.point[1] - node.point[1]) - widest(n.rim) - widest(node.rim) }))
+    .filter(({ d }) => d < 0).sort((a, b) => a.d - b.d)[0]?.n || node;
+  const proto = D.proto[node.family], family = node.family ? D.fams[node.family - 1] : hkT('Language unknown', 'Dili bilinmeyen topluluk');
+  if (node.local) return [node.local.name, family, ''];
+  if (node.people?.name) return [node.people.name, node.people.disputed ? hkT('Language disputed', 'Dili tartışmalı') : node.family ? family : '', ''];
+  const r = node.branch || node.route, names = folk[node.turned || r?.id];
+  const early = proto && S.year !== null && S.year < proto[0] ? proto[1] : family;
+  if (!names) return [early, family, node.home ? node.home.early && S.year !== null && S.year < node.home.y0 ? node.home.early.region : node.home.hyp : ''];
+  const progress = r ? routeProgress(r) : 1;
+  return [names.slice(1).reduce((name, [year, next]) => S.year !== null && S.year >= year ? next : name, names[0]), family,
+    r ? progress > 0 && progress < 1 ? r.from + ' → ' + r.to : r.to : ''];
+}
+const tip = document.createElement('div');
+tip.className = 'hltip'; tip.hidden = true; tip.setAttribute('role', 'status');
+$('.hlwrap').append(tip);
+tipReady = true;
+let tipNode = null, tipAt = null, tipHeld = false;
+function crowdAt(clientX, clientY) {
+  const r = svgRect(), k = V[2] / r.w, x = V[0] + (clientX - r.x) * k, y = V[1] + (clientY - r.y) * k;
+  let best = null, least = 11 * k;
+  for (const node of crowdsShown()) {
+    if (Math.hypot(node.point[0] - x, node.point[1] - y) > widest(node.rim) + 160) continue;
+    scatter(node, (px, py) => { const d = Math.hypot(px - x, py - y); if (d < least) { least = d; best = node; } });
+  }
+  return { node: best || zoneAt([x, y]), at: [x, y] };
+}
+function showTip(found, held) {
+  // Üstüne gelince yalnız topluluk, tıklayınca boş yerdeki devlet de adını gösterir.
+  tipNode = found?.node || null; tipAt = found && (held || tipNode) ? found.at : null; tipHeld = !!(tipAt && held);
+  placeTip();
+}
+function placeTip() {
+  if (tipNode?.zone) tipNode = zoneAt(tipAt); // yıl ilerledikçe o yerdeki halk değişir
+  else if (tipNode && !crowdsShown().includes(tipNode)) tipNode = null;
+  const state = tipAt ? stateAt(tipAt) : '', [name, family, place] = tipNode ? nameOf(tipNode) : [state, '', ''];
+  tip.hidden = !name;
+  if (!name) { tipHeld = false; return; }
+  const html = '<b>' + esc(name) + '</b>' + [family !== name && family, place.replace(/ \([^)]*\)/g, ''), state !== name && state && hkT('State: ', 'Devlet: ') + state].filter(Boolean).map(s => '<span>' + esc(s) + '</span>').join('');
+  if (tip.innerHTML !== html) tip.innerHTML = html;
+  tip.style.setProperty('--c', tipNode?.family ? 'var(--f' + tipNode.family + ')' : 'var(--ink-2)');
+  const size = mapSize(), w = Math.min(size.width, size.height * AR), k = w / V[2];
+  const x = (size.width - w) / 2 + (tipAt[0] - V[0]) * k, y = (size.height - w / AR) / 2 + (tipAt[1] - V[1]) * k;
+  tip.style.left = Math.max(4, Math.min(size.width - tip.offsetWidth - 4, x + 12)) + 'px';
+  tip.style.top = Math.max(4, y - tip.offsetHeight - 12 > 0 ? y - tip.offsetHeight - 12 : y + 14) + 'px';
+}
+svg.addEventListener('click', ev => showTip(crowdAt(ev.clientX, ev.clientY), true));
+let hoverAt = 0;
+svg.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse' || ev.buttons || tipHeld || ev.timeStamp - hoverAt < 60) return;
+  hoverAt = ev.timeStamp;
+  showTip(crowdAt(ev.clientX, ev.clientY), false);
+});
+svg.addEventListener('pointerleave', () => { if (!tipHeld) showTip(null); });
+// Sitenin anavatanı ile yayınlardaki öneri arasında kayma.
+const gCompare = el('g', { class: 'hl-compare off', 'aria-hidden': 'true' }, layer);
+const compareLine = el('line', {}, gCompare), compareRing = el('circle', {}, gCompare), compareName = el('text', { 'text-anchor': 'middle' }, gCompare);
+compareName.textContent = hkT('This site', 'Bu site');
+let compareAnim = 0;
+function drawCompare() {
+  const on = compare.at > 0 && !!compare.home;
+  gCompare.classList.toggle('off', !on);
+  if (on) {
+    const [a, b] = [compare.home.c, compare.h.c];
+    gCompare.style.setProperty('--c', 'var(--f' + S.fam + ')');
+    compareLine.setAttribute('x1', a[0]); compareLine.setAttribute('y1', a[1]);
+    compareLine.setAttribute('x2', a[0] + (b[0] - a[0]) * compare.at); compareLine.setAttribute('y2', a[1] + (b[1] - a[1]) * compare.at);
+    positionCircle(compareRing, a, compare.home.r);
+    compareName.setAttribute('x', a[0]);
+    compareName.setAttribute('y', b[1] < a[1] ? a[1] + compare.home.r + 14 : a[1] - compare.home.r - 5);
+  }
+  drawDots();
+}
+function setCompare(hyp) {
+  const other = hyp && !hyp.site ? hyp : null;
+  const to = other ? 1 : 0;
+  if (other && other !== compare.h) {
+    Object.assign(compare, { at: 0, h: other, home: D.homes.find(h => h.f === other.f && h.site) });
+  } else if (compare.to === to) { drawCompare(); return; }
+  compare.to = to;
+  cancelAnimationFrame(compareAnim);
+  if (still.matches || !S.fam) { compare.at = to; drawCompare(); return; }
+  const from = compare.at, start = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - start) / 900), eased = k * k * (3 - 2 * k);
+    compare.at = from + (to - from) * eased;
+    drawCompare();
+    if (k < 1) compareAnim = requestAnimationFrame(step);
+  };
+  compareAnim = requestAnimationFrame(step);
+}
 
 // ---- kamera: kaydırma ve yakınlaştırma ----
 let anim = 0, animTarget = null, liveTimer = 0, keyFocus = false;
@@ -608,13 +1227,32 @@ function announceZoom() {
       : (TR ? 'Yakınlaştırma ' + z.toFixed(1).replace('.', ',') + '×' : 'Zoom ' + z.toFixed(1) + '×');
   }, 240);
 }
+// Haritanın ekrandaki boyu ve yazıların ölçüsü saklanır: zaman kayarken sayfa düzeni yeniden hesaplanmaz.
+let shownSize = null;
+const mapSize = () => shownSize ||= (({ width, height }) => ({ width, height }))(svg.getBoundingClientRect());
+const sizes = new Map();
+let sizeUnit = 0;
+function measure(text, kind) {
+  const key = kind + text.textContent;
+  let box = sizes.get(key);
+  if (!box) {
+    text.setAttribute('x', 0); text.setAttribute('y', 0);
+    const { x, y, width, height } = text.getBBox();
+    box = { x, y, width, height };
+    if (width) sizes.set(key, box);
+  }
+  return box;
+}
 function layoutLabels() {
   const width = V[2], scale = width / FW, gap = 11 * scale;
-  const unit = width / (svgRect().w || FW);
+  const unit = width / (Math.min(mapSize().width, mapSize().height * AR) || FW);
+  if (unit !== sizeUnit) { sizes.clear(); sizeUnit = unit; }
   svg.style.setProperty('--atlas-label', (13 * unit) + 'px');
   const left = V[0], right = left + width;
   const top = V[1], bottom = top + V[3], placed = [];
+  labelRects = placed;
   const anchors = new Map();
+  if (S.hyp && !homeOf[S.hyp].site) anchors.set(S.fam, { home: homeOf[S.hyp], point: homeOf[S.hyp].c, r: homeOf[S.hyp].r });
   for (const h of D.homes) {
     if (!h.site || (S.fam && S.fam !== h.f) || homeEls[h.id].classList.contains('off')) continue;
     if (anchors.has(h.f) && h.id !== S.hyp) continue;
@@ -640,6 +1278,18 @@ function layoutLabels() {
     }
   }
   const clamp = (value, lo, hi) => Math.min(Math.max(value, lo), hi);
+  // Seçili yolun iki ucu her addan önce yerleşir.
+  const picked = routeOf[S.route];
+  pickNames.forEach((text, i) => {
+    text.classList.toggle('off', !picked);
+    if (!picked) return;
+    const [x, y] = i ? picked.b : picked.a, other = i ? picked.a : picked.b;
+    text.textContent = endName(i ? picked.to : picked.from);
+    const b = measure(text, 'uc:'), down = y > other[1];
+    const lx = clamp(x - b.width / 2, left + gap, right - gap - b.width), ly = clamp(down ? y + gap * 1.6 : y - b.height - gap * 1.6, top + gap, bottom - gap - b.height);
+    text.setAttribute('x', lx - b.x); text.setAttribute('y', ly - b.y);
+    placed.push([lx, ly, lx + b.width, ly + b.height]);
+  });
   for (const [f, {group, line, dot, text}] of labels) {
     const anchor = anchors.get(f);
     if (!anchor) { group.classList.add('off'); continue; }
@@ -651,9 +1301,7 @@ function layoutLabels() {
     const proto = D.proto[f];
     const name = proto && S.year !== null && S.year < proto[0] ? proto[1] : D.fams[f - 1];
     if (text.textContent !== name) text.textContent = name;
-    text.setAttribute('x', 0);
-    text.setAttribute('y', 0);
-    const box = text.getBBox(), margin = gap * .45;
+    const box = measure(text, 'aile:'), margin = gap * .45;
     if (!box.width || box.width + 2 * margin > width) { group.classList.add('off'); continue; }
     const pad = Math.min(r * .45, gap * 2.4) + gap;
     const points = [
@@ -667,13 +1315,17 @@ function layoutLabels() {
         points.push([lx,y+dy],[lx,y-dy-box.height]);
       }
     }
-    const rect = points.map(([a, b]) => {
+    const free = points.map(([a, b]) => {
       const lx = clamp(a, left + margin, right - margin - box.width);
       const ly = clamp(b, top + margin, bottom - margin - box.height);
       return [lx, ly, lx + box.width, ly + box.height];
-    }).find(a => !placed.some(b => a[0] < b[2] + margin && a[2] > b[0] - margin && a[1] < b[3] + margin && a[3] > b[1] - margin)
+    }).filter(a => !placed.some(b => a[0] < b[2] + margin && a[2] > b[0] - margin && a[1] < b[3] + margin && a[3] > b[1] - margin)
       && ![...anchors.values()].some(({point: [ox, oy]}) =>
         ox > a[0] - margin && ox < a[2] + margin && oy > a[1] - margin && oy < a[3] + margin));
+    // Ad başka bir ailenin renginin üstüne düşüp onu adlandırıyor gibi durmasın; ancak kendi yerine bitişikse orada kalır.
+    const strange = a => [.15, .5, .85].some(t => { const there = zoneAt([a[0] + box.width * t, (a[1] + a[3]) / 2])?.family; return there && there !== f; });
+    const away = a => Math.hypot(clamp(x, a[0], a[2]) - x, clamp(y, a[1], a[3]) - y);
+    const rect = free.find(a => !strange(a) && away(a) < box.height * 4) || free.find(a => away(a) < pad + gap * 1.5);
     if (!rect) { group.classList.add('off'); continue; }
     placed.push(rect);
     text.setAttribute('x', rect[0] - box.x);
@@ -689,17 +1341,17 @@ function layoutLabels() {
   // Culture names follow the branch tip and yield to family names: hidden when no free place is left.
   const taken = rect => placed.some(b => rect[0]<b[2] && rect[2]>b[0] && rect[1]<b[3] && rect[3]>b[1]);
   for (const name of frontNames) if (!name.classList.contains('off') && name.textContent) {
-    const b = name.getBBox();
-    if (taken([b.x,b.y,b.x+b.width,b.y+b.height])) name.classList.add('off');
-    else placed.push([b.x,b.y,b.x+b.width,b.y+b.height]);
+    const x = +name.getAttribute('x'), y = +name.getAttribute('y'), b = measure(name, 'cephe:');
+    name.setAttribute('x', x); name.setAttribute('y', y);
+    const rect = [x+b.x, y+b.y, x+b.x+b.width, y+b.y+b.height];
+    if (taken(rect)) name.classList.add('off');
+    else placed.push(rect);
   }
   for (const text of cultureMarks.children) {
     text.classList.toggle('off', !text.spot);
     if (!text.spot) continue;
     const [x, y] = text.spot;
-    text.setAttribute('x', 0);
-    text.setAttribute('y', 0);
-    const box = text.getBBox(), w = box.width, h = box.height;
+    const box = measure(text, 'kultur:'), w = box.width, h = box.height;
     const rect = [[x-w/2,y+gap*.6],[x+gap,y+gap*.3],[x-w-gap,y+gap*.3],[x-w/2,y-h-gap*.6],[x-w/2,y+gap*.6+h],[x-w/2,y-2*h-gap*.6],[x+gap,y+h],[x-w-gap,y+h]]
       .map(([a,b]) => [a,b,a+w,b+h]).find(r => r[0]>left && r[2]<right && r[1]>top && r[3]<bottom && !taken(r));
     if (!w || !rect) { text.classList.add('off'); continue; }
@@ -709,7 +1361,7 @@ function layoutLabels() {
   }
   for (const {h, mark, leader, badge, hit} of rings) {
     const [x, y] = h.c, r = h.r;
-    const visible = !homeEls[h.id].classList.contains('off') && x >= left && x <= right && y >= top && y <= bottom;
+    const visible = layerState.rings && !homeEls[h.id].classList.contains('off') && x >= left && x <= right && y >= top && y <= bottom;
     mark.classList.toggle('off', !visible);
     mark.classList.toggle('on', S.fam === h.f);
     if (!visible) continue;
@@ -733,15 +1385,16 @@ function layoutLabels() {
 }
 function applyView(box) {
   V = clampBox(box);
-  svg.setAttribute('viewBox', V.map(n => n.toFixed(2)).join(' '));
+  for (const map of [svg, base]) map.setAttribute('viewBox', V.map(n => n.toFixed(2)).join(' '));
   const z = FW / V[2];
   const zoomed = z > 1.01;
   const maxxed = z >= MAX_Z - 0.02;
   svg.classList.toggle('is-zoomed', zoomed);
   svg.style.setProperty('--zk', (1 / Math.pow(z, 0.85)).toFixed(3));
   svg.style.setProperty('--zkt', (1 / Math.pow(z, 0.82)).toFixed(3));
-  svg.style.setProperty('--zkl', (1 / Math.pow(z, 0.9)).toFixed(3));
+  base.style.setProperty('--zkl', (1 / Math.pow(z, 0.9)).toFixed(3));
   layoutLabels();
+  drawDots();
   const active = document.activeElement;
   if (btnIn) btnIn.disabled = maxxed;
   if (btnOut) btnOut.disabled = !zoomed;
@@ -828,6 +1481,12 @@ function hypBox(h) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return clampBox([cx - w / 2, cy - hgt / 2, w, hgt]);
 }
+function routeBox(r) {
+  const xs = [0, .5, 1].map(t => along(r, t)[0]), ys = [0, .5, 1].map(t => along(r, t)[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(x1 - x0 + 130, (y1 - y0 + 130) * AR, 260);
+  return clampBox([(x0 + x1 - w) / 2, (y0 + y1 - w / AR) / 2, w, w / AR]);
+}
 function ensureHypVisible(h) {
   const b = animTarget || V;
   const mx = b[2] * 0.08, my = b[3] * 0.08;
@@ -847,9 +1506,9 @@ function hidePeek() {
 }
 function peekFor(target) {
   if (!target || typeof target.closest !== 'function') return null;
-  const n = target.closest('.hl-home,.hl-ghost,.hl-route');
+  const n = target.closest('.hl-home,.hl-ghost,.hl-route,.hl-hit');
   if (!n) return null;
-  if (n.classList.contains('hl-route')) {
+  if (n.dataset.r) {
     const r = routeOf[n.dataset.r], h = r && homeOf[r.h];
     if (!r || !h) return null;
     const d = years(r.y0, r.y1);
@@ -1127,10 +1786,14 @@ if (stage) {
     } else if (k === 'ArrowDown' && isZoomedNow) {
       ev.preventDefault(); panBy(0, 0.16, true);
     } else if (k === 'Escape') {
-      if (S.fam) {
+      if (S.route) {
         ev.preventDefault();
-        S.fam = 0; S.hyp = null;
+        pickRoute(null);
+      } else if (S.fam) {
+        ev.preventDefault();
+        selectFamily(0);
         draw(true);
+        syncAddress();
         announceZoom();
       } else if (offFull(animTarget || V)) {
         ev.preventDefault();
@@ -1159,10 +1822,10 @@ function detail(h) {
     + row('who', h.who) + row('cons', h.cons) + row('src', h.src ? esc(h.src) + dois(h.doi) : '', true) + row('note', h.note) + '</dl>';
   const rs = D.routes.filter(r => r.h === h.id).sort((a, b) => a.n - b.n);
   if (rs.length) {
-    s += '<h3 class="hldet__s">' + L.routes + '</h3><ol class="hlroutes">' + rs.map(r => '<li><b>' + esc(r.from) + ' → ' + esc(r.to) + '</b>'
+    s += '<h3 class="hldet__s">' + L.routes + '</h3><ol class="hlroutes">' + rs.map(r => '<li><details><summary>' + esc(r.from) + ' → ' + esc(r.to) + ', ' + esc(years(r.y0, r.y1)) + '</summary>'
       + (r.y0!==null && r.y0>=D.timeline.start ? '<button type="button" class="atlas-route" data-start="'+r.y0+'">'+hkT('Go to departure','Başlangıca git')+'</button>' : '')
-      + [r.name, years(r.y0, r.y1), r.cult && L.cult + ': ' + r.cult, r.y && 'Y: ' + r.y].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('')
-      + (r.src ? '<span class="hlroutes__src">' + esc(r.src) + dois(r.doi) + '</span>' : '') + (r.note ? '<span class="hlroutes__n">' + esc(r.note) + '</span>' : '') + '</li>').join('') + '</ol>';
+      + [r.name, r.cult && L.cult + ': ' + r.cult, r.y && 'Y: ' + r.y].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('')
+      + (r.src ? '<span class="hlroutes__src">' + esc(r.src) + dois(r.doi) + '</span>' : '') + (r.note ? '<span class="hlroutes__n">' + esc(r.note) + '</span>' : '') + '</details></li>').join('') + '</ol>';
   }
   det.innerHTML = s;
 }
@@ -1254,12 +1917,8 @@ eventList.addEventListener('click',ev=>{
   if (!id) return;
   const r=routeOf[id];
   stopPlay(false);
-  selectFamily(homeOf[r.h].f);
   seek(stepOf(r.y0));
-  draw(true);
-  const item=[...eventList.children].find(li=>li.dataset.event==='cause_'+id);
-  if (item) showEvent(item);
-  syncAddress();
+  pickRoute(id);
   if (innerWidth<1000) stage.scrollIntoView({block:'center'});
 });
 function relevantEvent(event) {
@@ -1327,12 +1986,13 @@ function drawEvents() {
   eventsPanel.hidden = active.length === 0;
   const key = active.map(event => event.id+(event.at===S.year || (event.battle && event.y0===S.year) ? '*' : '')).join(',');
   if (key !== eventKey) {
+    const before = eventKey.replace(/\*/g, '').split(','), fresh = active.filter(e => !before.includes(e.id)), started = fresh.find(e => !e.cause) || fresh[0]; // yeni başlayan olay öne geçer
     eventKey = key;
     timeDetails.scrollTop = 0;
     eventList.innerHTML = active.map(event => '<li data-event="'+esc(event.id)+'"><b>' + esc(event.title) + ' (' + esc(event.at !== undefined ? years(event.at, null) : years(event.y0, event.y1)) + ')</b> '
       + esc(eventKind[event.kind][TR ? 1 : 0]) + ' '
       + esc(event.note) + (outcomes[event.id] ? '<span class="atlas-reading">'+hkT('Map interpretation — ','Haritadaki yorum — ')+esc(outcomes[event.id][TR?4:3])+'</span>' : '') + (event.url ? ' <a href="' + esc(event.url) + '" rel="noopener">' + (event.kind==='model' ? hkT('Background source','Bağlam kaynağı') : L.src) + '</a>' : '') + routeButtons(event) + '</li>').join('');
-    const priority = active.find(e=>e.battle && e.y0===S.year) || active.find(e=>e.at===S.year);
+    const priority = active.find(e=>e.battle && e.y0===S.year) || active.find(e=>e.at===S.year) || started;
     const choice = priority?.id || selectedEvent;
     showEvent([...eventList.children].find(li=>li.dataset.event===choice) || eventList.firstElementChild);
   }
@@ -1361,16 +2021,16 @@ function draw(fromFam) {
   steppe(hyp);
   const { related, causes, displaced } = drawEvents();
   for (const h of D.homes) {
-    const n = homeEls[h.id], vis = homeInYear(h) && !displaced.has(h.id) && (h.site ? layerState.model : layerState.rings);
+    const n = homeEls[h.id], vis = h === hyp && !h.site || homeInYear(h) && !displaced.has(h.id) && (h.site ? layerState.model : layerState.rings);
     if (h.site) {
       const field=ranges.get(h.id);
       const kept=!vis && S.year!==null && S.year>h.y1 && !displaced.has(h.id) && layerState.model ? (D.stay.includes(h.id) ? 1 : 1-ramp(holdUntil.get(h.id),holdUntil.get(h.id)+300)) : 0;
-      const visible=(vis || kept>0) && S.year!==null && layerState.areas;
+      const visible=(vis || kept>0) && layerState.areas;
       n.classList.toggle('atlas-origin',visible);
       field.classList.toggle('off',!visible);
       if(visible) {
-        const p=inYear(h) && h.y1>h.y0 ? (S.year-h.y0)/(h.y1-h.y0) : 0;
-        placeArea(field,homeCenter(h),h.r*(1.05+.25*p),axes[h.f],(S.fam && S.fam!==h.f ? .25 : 1)*(kept ? .8*kept : 1));
+        const p=S.year!==null && inYear(h) && h.y1>h.y0 ? (S.year-h.y0)/(h.y1-h.y0) : 0;
+        placeArea(field,homeCenter(h),h.r*(1.05+.25*p),axes[h.f],kept ? .8*kept : 1);
       }
     }
     if (h.early) {
@@ -1397,14 +2057,19 @@ function draw(fromFam) {
     const past = S.year !== null && progress === 1 && S.year > (r.y1 ?? r.y0);
     p.classList.toggle('off', !vis);
     p.classList.toggle('on', linked || (!!S.fam && h.f === S.fam));
-    p.classList.toggle('hl-route--past', past);
+    p.classList.toggle('hl-route--past', past && !linked);
+    p.classList.toggle('picked', r.id === S.route);
+    p.classList.toggle('other', !!S.route && r.id !== S.route && !linked);
+    // Yol sürüyorsa ok ucu yalnız son dalda durur: ortak yol çatala kadar tek çizgidir.
+    const goesOn = nextRoutes.get(r.id).some(n => routeProgress(n) >= 0);
+    if (goesOn) p.removeAttribute('marker-end'); else p.setAttribute('marker-end', 'url(#hla' + h.f + ')');
     p.classList.toggle('hl-route--related', linked);
     p.classList.toggle('hl-route--pressure', causes.has(r.id));
     // An area that has shifted to the chosen family stays on the map even though the branch began in another family.
     const change = shiftOf.get(r.id);
     const adopted = !vis && !!hyp?.site && change?.to === hyp.f && layerState.model && layerState.languages && progress === 1 && S.year > change.y0;
     const section = routeSection(r, vis || adopted ? progress : -1);
-    if (p.getAttribute('d') !== section.d) p.setAttribute('d', section.d);
+    if (p.getAttribute('d') !== section.d) for (const line of [p, p.nextSibling]) line.setAttribute('d', section.d);
     const flow = flowEls[r.id], showFlow = S.year !== null && vis;
     flow.classList.toggle('off', !showFlow || gone(r.id));
     flow.classList.toggle('on', linked || h.f === S.fam);
@@ -1438,9 +2103,12 @@ function draw(fromFam) {
           const start=({tr_bati:44,hk_bask_bati:D.settled.hk_bask_bati[0]})[r.id]??28;
           const radius=(least ? size-(size-least)*ramp(n0,n1) : size)*fade+start*(1-fade);
           const turned=change && layerState.languages ? change.share*ramp(change.y0,change.y1) : 0;
-          const strength=(S.fam && S.fam!==h.f ? .25 : 1)*(remain ? .8*fade : 1-.2*fade);
+          const strength=remain ? .8*fade : 1-.2*fade;
           placeArea(field,section.end,progress<1 ? 14+progress*(start-14) : radius,angle,strength*(1-turned),.48+.18*progress+.08*fade);
-          if (turned) placeArea(change.field,section.end,radius,angle,(S.fam && S.fam!==change.to ? .25 : .8)*turned,.74);
+          if (turned) { // aynı noktalar tek tek yeni dilin rengine geçer
+            placeArea(change.field,section.end,radius,angle,strength,field.aspect);
+            change.field.from=strength*(1-turned);
+          }
         }
       }
       change?.field.classList.toggle('off',!moving || !layerState.languages || S.year<=change.y0);
@@ -1455,7 +2123,7 @@ function draw(fromFam) {
   if (eventsPanel.hidden && samplesPanel.hidden) timeDetails.removeAttribute('tabindex');
   else timeDetails.tabIndex = 0;
   gEnd.textContent = '';
-  if (S.fam) for (const r of D.routes) if (reached.has(r.id) && homeOf[r.h].f === S.fam && (S.year === null || S.year - (r.y1 ?? r.y0) <= 150)) {
+  if (S.fam && !S.route) for (const r of D.routes) if (reached.has(r.id) && homeOf[r.h].f === S.fam && (S.year === null || S.year - (r.y1 ?? r.y0) <= 150)) {
     const t = el('text', { x: r.b[0], y: r.b[1] - 8, class: 'hl-end on', 'data-fam': S.fam, 'text-anchor': 'middle' }, gEnd);
     t.textContent = endName(r.to);
   }
@@ -1463,7 +2131,9 @@ function draw(fromFam) {
     const vis = t.dataset.r ? reached.has(t.dataset.r) : (homeInYear(homeOf[t.dataset.h]) && (hyp ? t.dataset.h === hyp.id : homeOf[t.dataset.h].site));
     t.classList.toggle('off', !vis);
   });
-  if (fromFam === true) zoomTo(S.fam ? famBox(S.fam) : FULL, 550);
+  setCompare(hyp);
+  drawGuide();
+  if (fromFam === true) zoomTo(S.route ? routeBox(routeOf[S.route]) : S.fam ? famBox(S.fam) : FULL, 550);
   else if (fromFam === 'hyp' && hyp) ensureHypVisible(hyp);
   // oklar yalnızca seçim ya da görünen ok kümesi değişince çizilir; gecikme görünen adımların sırasına göre
   const animKey = hyp && S.year === null ? hyp.id + ':' + [...shown].sort().join(',') : '';
@@ -1482,24 +2152,105 @@ function draw(fromFam) {
     }
   }
   $$('.maplegend__b').forEach(b => { const on = +b.dataset.fam === S.fam; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  drawCard(hyp);
+  lanes?.draw({ year: S.year, fam: S.fam, route: S.route });
   cogLinks.hidden = !S.fam;
   if (S.fam) {
     for (const link of cogLinks.querySelectorAll('a')) link.hash = 'family-' + S.fam;
-    const hs = D.homes.filter(h => h.f === S.fam).sort((a, b) => b.site - a.site);
-    tabs.hidden = false;
-    // düğmeler yalnızca aile değişince yeniden kurulur (klavye odağı korunur); ayrıntı yalnızca hipotez değişince
-    if (tabsFam !== S.fam) {
-      tabsFam = S.fam;
-      tabs.innerHTML = hs.map(h => '<button type="button" class="hltab' + (h.site ? ' hltab--site' : '') + '" data-h="' + esc(h.id) + '" aria-pressed="false"><span class="hltab__k" aria-hidden="true"></span>' + esc(h.hyp) + '</button>').join('');
-    }
-    $$('.hltab', tabs).forEach(b => b.setAttribute('aria-pressed', String(!!hyp && b.dataset.h === hyp.id)));
     const detailKey = hyp ? hyp.id + (earlyAt(hyp) ? ':early' : '') : null;
     if (hyp && detHyp !== detailKey) { detHyp = detailKey; detail(hyp); }
-  } else { tabs.hidden = true; tabs.innerHTML = ''; det.innerHTML = ''; tabsFam = 0; detHyp = null; }
+  } else { det.innerHTML = ''; detHyp = null; }
 }
-let tabsFam = 0, detHyp = null, lastAnim = '';
+let detHyp = null, lastAnim = '';
+
+// ---- seçim paneli: aile, kol, yayınlardaki öneriler ----
+// Kolun haritadaki dilleri; boş liste, sitede o kola ait sözcük olmadığını gösterir.
+const routeLangs = {
+  aa_berberi:['Berber'], aa_sami_akad:['Akkadian'], hk_pia_anadolu:['Hittite'], hk_pia_kanes:['Hittite'], hk_pia_tohar:['Tocharian'],
+  hi_yam_guney:['Armenian'], hi_yunan:['Ancient Greek'], hi_sintasta:['Sanskrit'], hi_hintiran:['Sanskrit'],
+  hk_ural_fenno:['Finnish','Sami'], hk_ural_ugor:['Khanty','Hungarian'], hk_ural_macar:['Hungarian'], hk_ural_samoyed:['Nenets'],
+  hk_turk_dogu:['Old Turkic'], hk_turk_ogur:['Volga Bulgar','Chuvash'], hk_bask_bati:['Basque'], hk_tirsen_etruria:['Etruscan'],
+  hk_nah_kuzey:['Chechen','Ingush'], mo_imparatorluk:['Mongolian']
+};
+const words = window.hlWords?.({ root: wordsBox, data: D.words, TR });
+const familyRoutes = f => D.routes.filter(r => homeOf[r.h].f === f && homeOf[r.h].site && r.y0 !== null).sort((a, b) => a.y0 - b.y0);
+const routeTitle = r => r.from + ' → ' + r.to;
+const hue = f => ' data-fam="' + f + '"';
+let cardKey = '';
+function drawCard(hyp) {
+  const key = [S.fam, S.route, S.hyp].join('/');
+  timeDetails.classList.toggle('off', !!S.route);
+  if (key === cardKey) return;
+  cardKey = key;
+  card.hidden = !S.fam;
+  const r = routeOf[S.route];
+  if (!r) { wordsBox.hidden = true; words?.hide(); more.innerHTML = ''; }
+  if (!S.fam) { card.innerHTML = ''; return; }
+  if (r) {
+    const own = D.events.filter(e => e.id === 'cause_' + r.id || e.routes.includes(r.id) || e.shift?.routes.includes(r.id));
+    const first = own.find(e => e.id === 'cause_' + r.id) || own[0], rest = own.filter(e => e !== first);
+    const tell = e => '<p class="hlp__e"><b>' + esc(e.title) + ' (' + esc(e.at !== undefined ? years(e.at, null) : years(e.y0, e.y1)) + ')</b> ' + esc(eventKind[e.kind][TR ? 1 : 0]) + ' ' + esc(e.note)
+      + (e.url ? ' <a href="' + esc(e.url) + '" rel="noopener">' + (e.kind === 'model' ? hkT('Background source', 'Bağlam kaynağı') : L.src) + '</a>' : '') + '</p>';
+    card.innerHTML = '<button type="button" class="atlas-route" data-act="back">← ' + esc(D.fams[S.fam - 1]) + ': ' + hkT('all paths', 'bütün yollar') + '</button>'
+      + '<h2 class="hlp__t"' + hue(S.fam) + '>' + esc(routeTitle(r)) + '</h2><p class="hlp__d">' + esc([r.name, years(r.y0, r.y1)].join(', ')) + '</p>'
+      + '<p class="hlp__acts"><button type="button" class="hlseg__b" data-act="play">' + hkT('Play this path', 'Bu yolu oynat') + '</button><button type="button" class="hlseg__b" data-act="start">' + hkT('Go to departure', 'Başlangıca git') + '</button></p>'
+      + (first ? tell(first) : '');
+    more.innerHTML = (rest.length ? '<details class="hlp__src"><summary>' + hkT('Other interactions', 'Diğer etkileşimler') + ' (' + rest.length + ')</summary>' + rest.map(tell).join('') + '</details>' : '')
+      + (r.note || r.src ? '<details class="hlp__src"><summary>' + hkT('Note and source', 'Not ve kaynak') + '</summary><p>' + esc(r.note) + '</p><p>' + esc(r.src) + dois(r.doi) + '</p></details>' : '');
+    wordsBox.hidden = false;
+    words?.show(S.fam, routeLangs[r.id] || []);
+    panelEl.scrollTop = 0;
+    return;
+  }
+  const site = D.homes.find(h => h.f === S.fam && h.site), others = D.homes.filter(h => h.f === S.fam && !h.site);
+  const away = hyp && !hyp.site;
+  card.innerHTML = '<h2 class="hlp__t"' + hue(S.fam) + '>' + esc(D.fams[S.fam - 1]) + '</h2><p class="hlp__d">' + esc(away ? hyp.hyp : site.hyp) + '</p>'
+    + (away ? '<p class="hlp__e">' + esc([years(hyp.y0, hyp.y1) || hyp.dn, hyp.who].filter(Boolean).join('. ')) + '</p>' : '')
+    + '<p class="hlp__acts"><button type="button" class="hlseg__b" data-act="compare" aria-pressed="' + !!away + '">' + (away ? hkT('Back to this site’s homeland', 'Sitenin anavatanına dön') : hkT('Compare with the literature', 'Literatürle karşılaştır')) + '</button></p>'
+    + (away ? '<h3 class="hlp__s">' + hkT('Published proposals', 'Yayınlardaki öneriler') + '</h3><ul class="hlp__list">' + others.map(h => '<li><button type="button" data-h="' + esc(h.id) + '" aria-pressed="' + (h === hyp) + '">' + esc(h.hyp) + '</button><span>' + esc(years(h.y0, h.y1)) + '</span></li>').join('') + '</ul>'
+      : '<h3 class="hlp__s">' + L.routes + '</h3><ul class="hlp__list">' + familyRoutes(S.fam).map(x => '<li><button type="button" data-r="' + esc(x.id) + '">' + esc(routeTitle(x)) + '</button><span>' + esc(years(x.y0, x.y1)) + '</span></li>').join('') + '</ul>');
+}
+const panelEl = $('#hlPanel');
+card.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.r) pickRoute(b.dataset.r);
+  else if (b.dataset.h) pickHyp(b.dataset.h);
+  else if (b.dataset.act === 'back') pickRoute(null);
+  else if (b.dataset.act === 'start') { stopPlay(false); seek(stepOf(routeOf[S.route].y0)); syncAddress(); }
+  else if (b.dataset.act === 'play') { stopPlay(false); seek(stepOf(routeOf[S.route].y0)); playBtn.click(); }
+  else {
+    const site = D.homes.find(h => h.f === S.fam && h.site), away = S.hyp && !homeOf[S.hyp].site;
+    pickHyp(away ? site.id : D.homes.find(h => h.f === S.fam && !h.site).id);
+  }
+  if (!card.contains(document.activeElement)) card.querySelector(b.dataset.act ? '[data-act="' + b.dataset.act + '"]' : b.dataset.h ? '[data-h="' + b.dataset.h + '"]' : '[data-act]')?.focus({ preventScroll: true });
+});
+for (const [type, on] of [['pointerover', true], ['pointerout', false], ['focusin', true], ['focusout', false]]) card.addEventListener(type, ev => {
+  const id = ev.target.closest('[data-r]')?.dataset.r;
+  if (!id) return;
+  guided = on ? id : '';
+  drawGuide();
+});
+let guided = '';
+function drawGuide() {
+  const r = routeOf[guided || S.route];
+  gGuide.classList.toggle('off', !r);
+  if (!r) return;
+  gGuide.style.setProperty('--c', 'var(--f' + homeOf[r.h].f + ')');
+  guideCase.setAttribute('d', routeCurves[r.id].d);
+  guideLine.setAttribute('d', routeCurves[r.id].d);
+}
+function pickRoute(id) {
+  const r = routeOf[id];
+  guided = '';
+  if (r) { S.fam = homeOf[r.h].f; S.hyp = r.h; }
+  S.route = r ? id : null;
+  draw(true);
+  syncAddress();
+}
 function selectFamily(f) {
   S.fam = f;
+  S.route = null;
   const homes = D.homes.filter(h => h.f === f);
   S.hyp = (homes.find(h=>h.site && homeInYear(h)) || homes.find(h => h.site) || homes[0])?.id ?? null;
 }
@@ -1511,27 +2262,33 @@ function pickFam(f) {
 function pickHyp(id, writeAddress=true) {
   const h = homeOf[id]; if (!h) return;
   const famChanged = S.fam !== h.f;
-  S.fam = h.f; S.hyp = id;
-  if (!h.site) {
-    layerState.rings = true;
-    $('[data-layer="rings"]').checked = true;
-  }
+  S.fam = h.f; S.hyp = id; S.route = null;
   draw(famChanged ? true : 'hyp');
   if (writeAddress) syncAddress();
 }
-$$('.maplegend__b').forEach(b => b.addEventListener('click', () => pickFam(+b.dataset.fam)));
-tabs.addEventListener('click', ev => { const b = ev.target.closest('.hltab'); if (b) pickHyp(b.dataset.h); });
+$$('.maplegend__b').forEach(b => b.addEventListener('click', () => { if (+b.dataset.fam || S.fam) pickFam(+b.dataset.fam || S.fam); }));
 ringList.addEventListener('click', ev => { const b = ev.target.closest('button[data-h]'); if (b) pickHyp(b.dataset.h); });
-const genBtn = $('#hlGen');
-if (genBtn) genBtn.addEventListener('click', ev => { S.gen = !S.gen; ev.currentTarget.setAttribute('aria-pressed', String(S.gen)); draw(); });
+const genLabel = document.createElement('label'), genBtn = document.createElement('input');
+genBtn.type = 'checkbox';
+genLabel.append(genBtn, ' ' + hkT('Genetic traces', 'Genetik izler'));
+$('#options').append(genLabel);
+genBtn.onchange = () => { S.gen = genBtn.checked; draw(); };
+// Dili değişmiş topluluğa tıklamak yolun değil, yeni dilin ailesini seçer. Bir aile seçiliyken başka ailenin alanı ona geçirir.
+function pickTurned(ev) {
+  const node = ev.type === 'click' && crowdAt(ev.clientX, ev.clientY).node;
+  if (!node?.turned && !(S.fam && node?.zone && node.family)) return false;
+  if (S.fam !== node.family) pickFam(node.family);
+  return true;
+}
 const onMark = ev => {
-  const n = ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-ringmark');
-  if (!n) return;
+  const n = ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-hit,.hl-ringmark');
+  if (!n || pickTurned(ev)) return;
+  if (n.dataset.r && homeOf[n.dataset.h].site) { pickRoute(n.dataset.r); return; }
   if (n.dataset.h) pickHyp(n.dataset.h);
 };
 layer.addEventListener('click', onMark);
 // boş haritaya tıklamak seçimi kaldırır (sürükleme sonrası tıklama yukarıda yakalanır)
-svg.addEventListener('click', ev => { if (ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-ringmark')) return;
+svg.addEventListener('click', ev => { if (ev.target.closest('.hl-home,.hl-ghost,.hl-route,.hl-hit,.hl-ringmark') || pickTurned(ev)) return;
   const nearby = D.homes.filter(h=>!homeEls[h.id].classList.contains('off')).map(h=>{
     const rect = homeEls[h.id].getBoundingClientRect();
     return {h,d:Math.hypot(ev.clientX-rect.left-rect.width/2,ev.clientY-rect.top-rect.height/2)};
@@ -1548,8 +2305,9 @@ function sharedAddress() {
   opts.set('speed',$('#speed').value);
   opts.set('flags',[S.gen,$('#slow').checked,$('#loop').checked].map(Number).join(''));
   if (selectedEvent) opts.set('event',selectedEvent);
+  if (S.route) opts.set('route',S.route);
   const link=new URL(location.href);
-  link.hash=(location.hash==='#hl-map' ? '#all/all' : location.hash.split('?')[0])+'?'+opts;
+  link.hash=(location.hash==='#hl-map' ? '#all/'+D.timeline.start : location.hash.split('?')[0])+'?'+opts;
   return link.href;
 }
 function restoreOptions(params) {
@@ -1570,7 +2328,7 @@ function restoreOptions(params) {
   const flags=params.get('flags');
   if (/^[01]{3}$/.test(flags)) {
     S.gen=flags[0]==='1';
-    genBtn?.setAttribute('aria-pressed',String(S.gen));
+    genBtn.checked=S.gen;
     $('#slow').checked=flags[1]==='1';
     $('#loop').checked=flags[2]==='1';
   }
@@ -1578,7 +2336,7 @@ function restoreOptions(params) {
 function syncAddress() {
   const alternative = S.hyp && homeOf[S.hyp] !== D.homes.find(h=>h.f===S.fam && h.site);
   const suffix = alternative ? '/' + S.hyp : '';
-  const hash = !S.fam && S.year === null ? '#hl-map' : '#' + familyKeys[S.fam] + '/' + (S.year ?? 'all') + suffix;
+  const hash = !S.fam && S.year === D.timeline.start ? '#hl-map' : '#' + familyKeys[S.fam] + '/' + (S.year ?? 'all') + suffix;
   if (location.hash !== hash) history.replaceState(history.state, '', hash);
 }
 function seek(step) {
@@ -1600,7 +2358,7 @@ function seek(step) {
 function readAddress() {
   if (!location.hash || location.hash === '#hl-map') {
     selectFamily(0);
-    seek(null);
+    seek(0);
     draw(true);
     return;
   }
@@ -1612,6 +2370,8 @@ function readAddress() {
   restoreOptions(params);
   selectFamily(fam);
   if (match[3] && homeOf[match[3]]?.f===fam) pickHyp(match[3],false);
+  const shared=routeOf[params.get('route')];
+  if (shared && homeOf[shared.h].f===fam && homeOf[shared.h].site) { S.route=shared.id; S.hyp=shared.h; }
   seek(year === null ? null : ordinal(year) - firstDay);
   draw(true);
   const view=(params.get('view')||'').split(',').map(Number);
@@ -1651,7 +2411,7 @@ for (const input of [fromInput,toInput,yearInput]) {
 function interval() {
   const start = fromInput.valueAsNumber, end = toInput.valueAsNumber;
   if (!start || !end || !fromInput.validity.valid || !toInput.validity.valid || start>=end) {
-    $('#range').open = true;
+    $('#tools').open = true;
     status.textContent = hkT('Enter a valid period. Skip year zero.','Geçerli bir aralık girin. Sıfır yılını atlayın.');
     return null;
   }
@@ -1727,9 +2487,11 @@ playBtn.addEventListener('click', () => {
   if (playT) { stopPlay(); return; }
   const bounds = interval();
   if (!bounds) return;
-  const [a,b] = bounds;
+  let [a,b] = bounds;
+  const chosen = routeOf[S.route];
+  if (chosen) { a = Math.max(a,stepOf(chosen.y0)); b = Math.min(b,stepOf(chosen.y1 ?? chosen.y0)+120); }
   const firstRoute = Math.min(...D.routes.filter(r=>r.h===S.hyp && r.y0!==null && stepOf(r.y1??r.y0)>=a).map(r=>stepOf(r.y0)));
-  const selectedStart = S.fam && firstRoute<b && a===0 && b===lastStep ? Math.max(a,firstRoute) : a;
+  const selectedStart = !chosen && S.fam && firstRoute<b && a===0 && b===lastStep ? Math.max(a,firstRoute) : a;
   let pos = S.year===null || slider.valueAsNumber>=b || slider.valueAsNumber<a ? selectedStart : slider.valueAsNumber;
   let last = performance.now(), shared = last;
   seek(pos);
@@ -1759,7 +2521,7 @@ $('#share').onclick = async ()=>{
 };
 function updateFull() {
   const active = document.fullscreenElement===box || box.classList.contains('theatre');
-  $('#full').textContent = active ? hkT('Exit full screen','Tam ekrandan çık') : hkT('Full screen','Tam ekran');
+  for (const name of ['aria-label','title']) $('#full').setAttribute(name,active ? hkT('Exit full screen','Tam ekrandan çık') : hkT('Full screen','Tam ekran'));
   $('#full').setAttribute('aria-pressed',String(active));
   layoutLabels();
 }
@@ -1791,10 +2553,40 @@ stage.addEventListener('click',e=>{
 },true);
 // Render the same SVG state with resolved theme colours, independent of page styles.
 async function paint(canvas,plain) {
-  const clone = svg.cloneNode(true);
+  const ctx = canvas.getContext('2d'), theme = getComputedStyle(stage);
+  const land = await snapshot(base,canvas,plain), marks = await snapshot(svg,canvas,plain);
+  const fit = Math.min(canvas.width/V[2],canvas.height/V[3]), x = (canvas.width-V[2]*fit)/2, y = (canvas.height-V[3]*fit)/2;
+  ctx.fillStyle = theme.getPropertyValue('--sea');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x,y,V[2]*fit,V[3]*fit);
+  ctx.clip();
+  ctx.fillStyle = theme.getPropertyValue('--sea');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(land,0,0);
+  drawDots(ctx,{x,y,fit,unit:Math.min(canvas.width,canvas.height)/620,plain});
+  ctx.drawImage(marks,0,0);
+  ctx.restore();
+  if (!plain) {
+    ctx.fillStyle = theme.getPropertyValue('--ink');
+    ctx.font = '600 32px sans-serif';
+    ctx.fillText(yearLabel.textContent,40,65);
+    ctx.font = '22px serif';
+    ctx.fillText('hiç kimse',40,canvas.height-40);
+  }
+  if (statesNow().length) { // CC BY: sınırlar göründükçe kaynak görselin üstünde de yazar
+    ctx.save();
+    ctx.fillStyle = theme.getPropertyValue('--ink'); ctx.font = '18px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(hkT('Borders: Cliopatria (CC BY 4.0), simplified','Sınırlar: Cliopatria (CC BY 4.0), sadeleştirildi'),canvas.width-40,canvas.height-40);
+    ctx.restore();
+  }
+}
+async function snapshot(source,canvas,plain) {
+  const clone = source.cloneNode(true);
   const copies = $$('*',clone);
   const props = ['fill','stroke','stroke-width','stroke-linecap','stroke-dasharray','opacity','fill-opacity','stroke-opacity','stop-color','stop-opacity','font-size','font-weight','paint-order','display','r'];
-  $$('*',svg).forEach((node,i)=>{
+  $$('*',source).forEach((node,i)=>{
     const copy = copies[i], style = getComputedStyle(node);
     if (style.display==='none' || (plain && node.localName==='text')) { copy.remove(); return; }
     copy.removeAttribute('style');
@@ -1812,18 +2604,7 @@ async function paint(canvas,plain) {
   const image = new Image();
   image.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(clone));
   await image.decode();
-  const ctx = canvas.getContext('2d');
-  const theme = getComputedStyle(box);
-  ctx.fillStyle = theme.getPropertyValue('--sheet');
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.drawImage(image,0,0);
-  if (!plain) {
-    ctx.fillStyle = theme.getPropertyValue('--ink');
-    ctx.font = '600 32px sans-serif';
-    ctx.fillText(yearLabel.textContent,40,65);
-    ctx.font = '22px serif';
-    ctx.fillText('hiç kimse',40,canvas.height-40);
-  }
+  return image;
 }
 function download(blob,name) {
   if (!blob?.size) throw Error('empty');
@@ -1901,7 +2682,7 @@ async function exportMap(movie) {
   canvas.getContext('2d',{willReadFrequently:true});
   canvas.width = landscape ? 1920 : 1080;
   canvas.height = landscape ? 1080 : 1920;
-  $('#output').open = false;
+  $('#tools').open = false;
   stopAnim();
   let cancelled=false;
   const cancel = document.createElement('button');
@@ -1910,7 +2691,7 @@ async function exportMap(movie) {
   cancel.onclick = ()=>{cancelled=true;};
   const timeline = document.createElement('span');
   status.replaceChildren(timeline,cancel);
-  const controls = [bar,stage,timebar,$('.maplegend',box),$('#hlRingKey'),tabs];
+  const controls = [bar,stage,timebar,$('.maplegend',box),panelEl];
   controls.forEach(node=>node.inert=true);
   try {
     if (!movie) {
@@ -1940,16 +2721,32 @@ window.addEventListener('hashchange', () => {
   readAddress();
 });
 bar.hidden = false;
+const lanes = window.hlLanes?.({ root: $('#hlLanes'), data: D, TR, ordinal, years,
+  onSeek: (year, final) => { stopPlay(false); seek(stepOf(year)); if (final) syncAddress(); },
+  onPick: (id, family) => { if (id) pickRoute(id); else pickFam(family); } });
+// Sürgü, altındaki aile şeritleriyle aynı eksene oturur.
+function alignRail() {
+  if (!lanes) return;
+  lanes.resize();
+  const { left, right } = lanes.plot();
+  rail.style.marginLeft = left - 9 + 'px';
+  rail.style.width = right - left + 18 + 'px';
+  $('.hltime__scale').style.marginLeft = left + 'px';
+}
+wide.addEventListener('change', () => { setFrame(); applyView(S.fam ? famBox(S.fam) : FULL); });
 fromInput.value = D.timeline.start;
 toInput.value = D.timeline.end;
-seek(null);
 timebar.hidden = false;
+alignRail();
+seek(0);
 
-window.addEventListener('resize', layoutLabels);
-new ResizeObserver(layoutLabels).observe(svg);
+new ResizeObserver(() => { shownSize = null; layoutLabels(); drawDots(); alignRail(); }).observe(box);
+new ResizeObserver(() => { shownSize = null; layoutLabels(); drawDots(); }).observe(svg);
 layer.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onMark(ev); } });
 applyView(FULL);
 draw();
 readAddress();
-if (document.fonts) document.fonts.ready.then(layoutLabels);
+loadStates();
+loadZones().catch(() => {}); // alanlar yüklenmezse harita topluluk noktalarıyla çalışır
+if (document.fonts) document.fonts.ready.then(() => { sizes.clear(); layoutLabels(); });
 })();

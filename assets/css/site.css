@@ -1992,6 +1992,280 @@ html:not(.js) .hlctrl{display:none}
 .hlmap .hl-home.atlas-origin:focus-visible{stroke:var(--ink)}
 .atlas-reading{display:block;margin-block:6px;color:var(--ink);font-weight:600}
 
+/* ---- 44. Anavatanlar: noktalı harita, geniş zaman şeridi, seçim paneli ---- */
+.hlbox{--sea:#e4f1f1;--land:#fbfaf6;--coast:#b9c6c6;border-block:1px solid var(--line)}
+:root[data-theme="dark"] .hlbox{--sea:#0b1b26;--land:#1c292f;--coast:#3a4a52}
+.hlbox .hlstage,.hlbox:not(.clean) .hlstage{--sheet:var(--land);background:var(--sea)}
+.hl .sc-head{padding-block:12px 4px}
+.hl .sc-head h1{font-size:clamp(1.5rem,2.4vw,2.1rem)}
+.hl #hl-map{padding-top:6px}
+.hltop{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;position:relative;padding:4px 0}
+.hlbox .maplegend{padding:0;border:0;gap:0 4px;background:none}
+.hlbox .maplegend__b{border:0;border-radius:0;padding:0 9px;min-height:40px;font-size:.88rem;border-bottom:2px solid transparent}
+.hlbox .maplegend__b:hover{color:var(--ink);border-color:var(--line-2)}
+.hlbox .maplegend__b[aria-pressed="true"]{color:var(--ink);font-weight:600;border-color:var(--c,var(--accent))}
+.hlbox .maplegend__b[data-fam="0"]{--c:var(--accent)}
+.hltop .atlasbar{border:0;padding:0;flex:none}
+.hltop summary{padding:0 10px;list-style-position:inside;white-space:nowrap}
+.hltop .atlasbar details[open]>.hltools{left:auto;right:0;top:100%;width:min(680px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:start;gap:14px 20px;padding:14px 16px}
+.hltools fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;justify-items:start}
+.hltools legend{padding:0;font-weight:600;color:var(--ink)}
+.hltools #options{display:grid;grid-template-columns:repeat(2,auto);column-gap:18px}
+.hltools fieldset:first-child{grid-row:span 2}
+@media(min-width:760px){.hltop .atlasbar details[open]>.hltools{grid-template-columns:1.7fr 1fr 1fr}.hltools fieldset:nth-child(2){grid-row:span 2}}
+.hltools button{color:var(--accent)}
+.hlwrap{position:relative;width:100%}
+.hlbase,#hlDots{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.hlbase .langmap__land{fill:var(--land);stroke:var(--land);stroke-width:calc(.5px * var(--zkl,1))}
+.hlbase .hl-coast{fill:none;stroke:var(--coast);stroke-width:calc(2.2px * var(--zkl,1));stroke-linejoin:round}
+.hlbase.borders .langmap__land{stroke:color-mix(in srgb,var(--ink) 45%,var(--coast))}
+.hlbase .langmap__grat{fill:none;stroke:none}
+.hlbox .hlmap,.hlbox:not(.clean,.theatre,:fullscreen) .hlmap{position:relative;background:none;width:100%;aspect-ratio:810/630}
+.hlmap .atlas-field,.hlmap .atlas-corridor,.hlmap .atlas-arm,.hlmap .hl-flow{display:none}
+.hlmap .hl-home{fill:transparent}
+#hlLayer,.hlmap:focus:not(:focus-visible),.hlmap :focus:not(:focus-visible){outline:none}
+/* Karşılaşmaları noktaların kendisi anlatır; eski ok ve halkalar gösterilmez */
+.hlmap :is(.hl-pressure,.hl-contact,.hl-event),.hlmap .atlas-history line{display:none}
+.hltip{position:absolute;z-index:3;pointer-events:none;display:grid;max-width:230px;padding:6px 10px;background:var(--sheet);color:var(--ink-2);border-left:3px solid var(--c);box-shadow:0 2px 10px rgb(0 0 0/.16);font-size:.8rem;line-height:1.35}
+.hltip[hidden]{display:none}
+.hltip b{color:var(--ink);font-size:.9rem}
+.hlmap .hl-hit{fill:none;stroke:transparent;stroke-width:calc(14px * var(--zk,1));pointer-events:stroke;cursor:pointer}
+.hlmap .hl-route.off+.hl-hit{display:none}
+.hlmap .hl-route{pointer-events:none}
+.hlmap .hl-route:has(+.hl-hit:hover){opacity:1;stroke-width:calc(2.8px * var(--zk,1))}
+.hlmap .hl-route.hl-route--past{opacity:.5;stroke-width:calc(1px * var(--zk,1))}
+.hlmap .hl-route.picked{opacity:1;stroke-width:calc(3px * var(--zk,1))}
+.hlmap .hl-route.other{opacity:.22}
+.hl-guide__case{fill:none;stroke:var(--land);stroke-width:calc(9px * var(--zk,1));stroke-linecap:round}
+.hl-guide__line{fill:none;stroke:var(--c);stroke-width:calc(5px * var(--zk,1));stroke-linecap:round;opacity:.28}
+.hl-guide,.hl-compare{pointer-events:none}
+.hl-compare circle{fill:none;stroke:var(--c);stroke-width:1.4;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.hl-compare line{stroke:var(--c);stroke-width:1.4;stroke-dasharray:2 5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hl-compare text{font-size:calc(.95 * var(--atlas-label));font-weight:600;fill:var(--c);paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.hlmap .hl-lab,.hlbox .hlmap .atlas-front .hl-lab{fill:var(--ink)}
+.hlbox #atlasDate{top:12px;left:14px;padding:0;background:none;font-size:clamp(1.25rem,2.4vw,1.9rem);font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.hlctrl{z-index:3}
+.hltime{padding:8px 0 10px;border-top:0;background:none}
+.hltime__head strong{margin:0 auto 0 6px;font-size:1rem}
+.hltime__rail{position:relative}
+.hltime__range{height:26px;margin:0}
+#atlasTicks{margin:0 9px}
+.hltime__scale{padding-right:9px}
+.hltime__key{font-size:.78rem;color:var(--ink-2)}
+.hltime__grey{width:8px;height:8px;border-radius:50%;background:var(--ink-2)}
+.hlbox .atlas-panel{font-size:.9rem;line-height:1.5}
+.hlp__t{margin:0;font-size:1.12rem;line-height:1.3;text-wrap:balance}
+.hlp__t::after{content:"";display:block;width:36px;height:3px;margin-top:7px;background:var(--c)}
+.hlp__s{margin:14px 0 4px;font-size:.92rem;font-weight:600}
+.hlp__d{margin:7px 0 0;color:var(--ink-2)}
+.hlp__e{margin:10px 0 0}
+.hlp__e a,.hlp__src a{color:var(--accent);overflow-wrap:anywhere}
+.hlp__acts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.hlp__list{list-style:none;margin:0;padding:0}
+.hlp__list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;border-top:1px solid var(--line)}
+.hlp__list button{text-align:start;min-height:36px;padding:6px 0;line-height:1.35;color:var(--ink);cursor:pointer}
+.hlp__list button:hover,.hlp__list button[aria-pressed="true"]{color:var(--accent)}
+.hlp__list button[aria-pressed="true"]{font-weight:600}
+.hlp__list span{color:var(--ink-2);font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hlp__src{margin-top:8px}
+.hlp__src summary{min-height:34px;align-content:center;cursor:pointer;color:var(--accent)}
+.hlmap .hl-pick{font-size:calc(1.05 * var(--atlas-label));font-weight:650;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:calc(4px * var(--zkt,1))}
+.hlwords{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.hlbox .hltime__details{padding-inline:0}
+.hltime__details.off{display:none!important}
+.hlbox .atlas-panel #hlTimeDetails{order:0}
+.hlbox .hltime__events{margin:0;padding:0;border:0}
+.hlcard:not([hidden])+.hlwords+.hltime__details .hltime__events{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
+.hlroutes details summary{cursor:pointer;min-height:34px;align-content:center}
+.hlbox.clean .hlstage>.hlwrap{display:block!important;height:100%}
+.hlbox.clean .hlstage>#atlasDate{display:none!important}
+.hlbox.clean .hlmap{aspect-ratio:auto}
+@media(min-width:1000px){
+ .hlbox:not(.clean){--map-h:max(380px,100dvh - 446px);grid-template-columns:min(66%,calc(var(--map-h) * 1.5625)) minmax(0,1fr);grid-template-rows:auto auto auto auto;column-gap:22px}
+ .hltop,.hlbox #atlasStatus,.hlbox .hltime{grid-column:1/-1}
+ .hlbox .hltime{grid-row:4}
+ .hlbox:not(.clean) .hlstage{grid-row:3;display:block}
+ .hlbox .hlmap,.hlbox:not(.clean,.theatre,:fullscreen) .hlmap{aspect-ratio:1.5625}
+ .hlbox:is(:fullscreen,.theatre):not(.clean) .hlmap{width:100%}
+ .hlbox:is(:fullscreen,.theatre):not(.clean){--map-h:max(380px,100dvh - 225px);grid-template-columns:min(74%,calc(var(--map-h) * 1.5625)) minmax(0,1fr);padding:0 20px}
+ .hlbox:is(:fullscreen,.theatre):not(.clean) .hllanes{height:0;overflow:hidden}
+ .hlbox:not(.clean) .atlas-panel,.hlbox:is(:fullscreen,.theatre):not(.clean) .atlas-panel{grid-row:3;border:0;max-height:none;height:0;min-height:100%;overflow:auto;padding:12px 6px 12px 0}
+}
+@media(max-width:999px){
+ .hlbox .hltime{padding:8px 0;order:0}
+ .hltop{align-items:flex-start}
+ .hlbox .atlas-panel{padding:12px 0}
+}
+@media(max-width:600px){
+ .hlbox .maplegend__b{padding:0 7px;min-height:36px;font-size:.84rem}
+ .hltop .atlasbar details[open]>.hltools{width:100%}
+ .hltop summary{padding:0 2px}
+ .hltime__head strong{display:inline;font-size:.9rem}
+ .hlbox #atlasDate{font-size:1.1rem;top:8px;left:9px}
+}
+/* Aile şeritleri. Çizimin iki kopyası <use> ile gelir; kopyaya yalnız atasız seçiciler işler. */
+.hllanes {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.hllanes svg {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: ew-resize;
+}
+
+.hllanes [hidden] {
+  display: none;
+}
+
+.hllanes-family {
+  fill: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hllanes-family-active {
+  font-weight: 700;
+}
+
+.hllanes-route-label {
+  fill: var(--ink-2);
+  font-size: 11px;
+}
+
+.hllanes-trunk,
+.hllanes-route,
+.hllanes-remnant,
+.hllanes-bracket {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hllanes-trunk {
+  stroke-width: 2.5px;
+}
+
+.hllanes-route {
+  stroke-width: 1.6px;
+}
+
+.hllanes-hover .hllanes-route {
+  stroke-width: 2.8px;
+}
+
+.hllanes-selected .hllanes-route {
+  stroke-width: 3.5px;
+}
+
+.hllanes-muted {
+  opacity: 0.4;
+}
+
+.hllanes-remnant {
+  stroke-width: 0.8px;
+}
+
+.hllanes-bracket,
+.hllanes-cursor line {
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.hllanes-cursor circle {
+  fill: var(--ink);
+}
+
+.hllanes-hit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.hllanes-narrow .hllanes-family {
+  font-size: 11px;
+}
+/* Seçili kolun sözcükleri */
+.hlw {
+  color: var(--ink);
+}
+
+.hlw .hlw__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem;
+}
+
+.hlw .hlw__label {
+  display: grid;
+  flex: 1 1 6rem;
+  min-inline-size: 0;
+  gap: .2rem;
+}
+
+.hlw :is(select, button) {
+  min-block-size: 32px;
+  max-inline-size: 100%;
+  padding-inline: .4rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.hlw :is(select, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hlw button:disabled {
+  opacity: .55;
+}
+
+.hlw .hlw__note {
+  margin-block: .6rem;
+  color: var(--ink-2);
+}
+
+.hlw .hlw__chain {
+  display: grid;
+  gap: .4rem;
+  margin: .7rem 0;
+  padding: 0 0 0 .7rem;
+  border-inline-start: 1px solid var(--line);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.hlw .hlw__root {
+  font-weight: 600;
+}
+
+.hlw .hlw__form {
+  font-family: var(--ipa);
+}
+
+.hlw .hlw__uncertain {
+  display: block;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hlw .hlw__changed {
+    animation: hlw-fade 180ms ease-out;
+  }
+}
+
+@keyframes hlw-fade {
+  from { opacity: .4; }
+  to { opacity: 1; }
+}
+
 /* ---- 43. hickimse distance tool (/distance/) ---- */
 html[data-page="dt"] .page-head.dt-head{min-height:0;padding-block:clamp(28px,5vw,56px) clamp(18px,3vw,28px)}
 .dt-head h1{font-size:clamp(2rem,5vw,3.4rem)}
