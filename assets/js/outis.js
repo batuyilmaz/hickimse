@@ -13,11 +13,8 @@ const hint = $('#outisHint');
 const intro = $('#outisIntro');
 const skip = $('#outisSkip');
 const replay = $('#outisReplay');
-const KEY = 'hk.outis';
 if (!page || !eye) return;
 
-const seen = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
-const markSeen = () => { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* özel mod vb. */ } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 console.log('%cΟὖτις', 'font:600 30px Georgia,serif;color:#6fb8ff', hkT('\nnobody is here. (nobody is also watching.)', '\nburada hiç kimse yok. (hiç kimse de izliyor.)'));
@@ -119,7 +116,6 @@ function reveal(fast) {
     eyeOpenT = setTimeout(() => eye.classList.remove('eye--open'), 1500);
   }
   page.querySelectorAll('.outis__scene>*:not(.eye)').forEach((el, i) => el.style.setProperty('--d', i));
-  markSeen();
   wake();
   if (!state.poked) {
     hint.classList.remove('show');
@@ -174,13 +170,12 @@ skip.addEventListener('click', doSkip);
 addEventListener('keydown', e => { if (!intro.hidden && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); doSkip(); } });
 
 replay.addEventListener('click', () => {
-  try { sessionStorage.removeItem(KEY); } catch (e) { /* özel mod vb. */ }
   play();
   skip.focus({ preventScroll: true });
 });
 
 if (reduce) replay.hidden = true; // azaltılmış harekette giriş sahnesi yok
-if (reduce || seen()) reveal(true); else play();
+reveal(true);
 
 /* ==========================================================================
    Göze dokunmak
