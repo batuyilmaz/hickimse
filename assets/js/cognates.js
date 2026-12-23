@@ -835,6 +835,9 @@ if (mx) {
 const pager = matchMedia('(min-width:860px) and (min-height:620px)');
 let wheelAt = -1e4, moveAt = -1e4, lastDir = 0, peak = 0, turned = 0, goal = null;
 function innerScroll(el, dir) {
+  // Bölüm henüz yerine oturmadıysa (ör. kısa girişin altında görünen tablo) önce sayfa ilerler
+  const sec = el.closest && el.closest('.snap, .cog');
+  if (dir > 0 && sec && sec.getBoundingClientRect().top > (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || headerH()) + 8) return false;
   for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
     if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
     if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;

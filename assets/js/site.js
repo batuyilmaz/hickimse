@@ -260,22 +260,6 @@ if (kineticHooks.length && !reduce) {
 }
 
 /* ==========================================================================
-   Ana sayfa haritası: listedeki bir yazının üzerine gelince ilgili dilleri göster
-   ========================================================================== */
-const wmap = $('.worldmap');
-const homeList = $('.home .index ul');
-if (wmap && homeList && canHover) {
-  const showMap = a => { if (a && a.dataset.map) wmap.dataset.show = a.dataset.map; };
-  const hideMap = () => { delete wmap.dataset.show; };
-  $$('a[data-map]', homeList).forEach(a => {
-    a.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') showMap(a); });
-    a.addEventListener('focusin', () => showMap(a));
-  });
-  homeList.addEventListener('pointerleave', hideMap);
-  homeList.addEventListener('focusout', e => { if (!homeList.contains(e.relatedTarget)) hideMap(); });
-}
-
-/* ==========================================================================
    Sayaçlar ([data-count]): görünür olunca sayar
    ========================================================================== */
 $$('[data-count]').forEach(el => {
