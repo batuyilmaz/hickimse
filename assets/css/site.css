@@ -2305,6 +2305,7 @@ html:not(.js) .hlctrl{display:none}
 .dt-pairb{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .dt-alg{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:5px}
 .dt-app .dt-alg .dt-b{padding-inline:4px;font-size:.76rem}
+.dt-alg.dt-tur{grid-template-columns:1fr 1fr}
 .dt-nums{display:grid;grid-template-columns:1.5fr repeat(6,1fr);gap:5px}
 .dt-app .dt-nums button{padding:4px 2px}
 .dt-in{display:grid;grid-template-columns:minmax(0,1fr) 72px;min-height:32px;background:var(--p2);box-shadow:2px 2px #1c2a2c;font-size:.84rem;font-weight:600}
