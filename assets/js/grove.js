@@ -12,7 +12,7 @@ const leaves=window.foliage.map(([x,y,a,color],i)=>({x,y,a:a*pi/180,color,v:rand
 leaves.sort((a,b)=>a.x-b.x);
 const theme=()=>document.documentElement.dataset.theme==='dark'?'night':'day';
 /* Kaydırmanın temposu: [buraya kadar, ağırlık]; ağırlığı büyük bölümde sahne daha uzun durur */
-const END=6.1,pace=[[.955,.58],[1.005,3],[1.3,.7],[2,.55],[2.5,.75],[2.95,.7],[3.6,.75],[4.15,.9],[5.1,.6],[END,.75]],total=pace.reduce((a,[e,k],i)=>a+(e-(i?pace[i-1][0]:0))*k,0);
+const END=7.15,pace=[[.955,.58],[1.005,3],[1.3,.7],[2,.55],[2.5,.75],[2.95,.7],[3.6,.75],[4.15,.9],[5.1,.6],[END,.53]],total=pace.reduce((a,[e,k],i)=>a+(e-(i?pace[i-1][0]:0))*k,0);
 function scene(f){let left=clip(f)*total,from=0;for(const [e,k] of pace){if(left<=(e-from)*k)return from+left/k;left-=(e-from)*k;from=e}return END}
 function place(v){let sum=0,from=0;for(const [e,k] of pace){sum+=(Math.min(v,e)-from)*k;if(v<=e)break;from=e}return sum/total}
 function load(key){const name=key+'bare';if(img[name])return;const im=img[name]=new Image();im.onload=()=>{idle(()=>shrink(key));request()};im.src='/assets/img/grove/'+name+'.svg'+version}
@@ -83,20 +83,22 @@ function measure(){
 /* Biçimlerin satırları (y, x0, x1): toz bir biçimden kalkıp ötekine konar. bulut ve öküzü tools/gorsel/sahne.mjs yazar, kule elle ölçüldü */
 const hulls={
 cloud:[-321,-58,46,-321,54,64,-303,-129,-122,-303,-97,102,-303,106,115,-285,-151,-144,-285,-143,119,-267,-171,-21,-267,0,139,-249,-181,-29,-249,7,143,-231,-195,-106,-231,-75,-28,-231,8,60,-231,89,153,-213,-206,-104,-213,-69,-28,-213,9,54,-213,89,161,-195,-226,-99,-195,-63,-28,-195,11,50,-195,86,170,-177,-224,-163,-177,-149,-96,-177,-58,-27,-177,12,45,-177,83,185,-159,-230,-166,-159,-134,-90,-159,-52,-25,-159,13,41,-159,79,185,-141,-246,-239,-141,-231,-157,-141,-122,-85,-141,-46,-24,-141,14,36,-141,76,194,-123,-234,-148,-123,-110,-80,-123,-40,-22,-123,15,32,-123,73,204,-105,-241,-139,-105,-98,-76,-105,-33,-25,-105,70,213,-87,-248,-129,-87,66,223,-69,-236,-120,-69,64,226,-51,-238,-113,-51,63,135,-51,163,231,-51,235,243,-33,-239,-109,-33,65,118,-33,165,236,-15,-244,-107,-15,68,101,-15,153,246,3,-244,-106,3,141,241,21,-245,-105,21,130,240,39,-245,-104,39,120,236,57,-243,-100,57,112,230,75,-241,-95,75,101,230,93,-235,-89,93,86,215,111,-229,-80,111,70,203,129,-224,-71,129,59,186,147,-210,-63,147,52,170,165,-196,-58,165,48,162,183,-178,-56,183,49,160,201,-160,-58,201,52,145,219,-144,-63,219,58,132,237,-128,-68,237,64,116,255,-108,-75,255,74,85],
-ox:[-157,17,95,-144,-8,115,-131,-27,129,-118,-45,151,-118,193,205,-105,-63,154,-105,200,216,-92,-83,162,-92,200,221,-79,-120,220,-66,-177,214,-53,-202,216,-40,-246,-232,-40,-224,223,-27,-256,-247,-27,-228,228,-14,-259,-252,-14,-234,231,-1,-263,-255,-1,-238,236,12,-266,-258,12,-238,243,25,-268,-260,25,-237,251,38,-271,-262,38,-233,257,51,-276,-265,51,-228,257,64,-284,-267,64,-220,239,77,-291,-273,77,-213,202,90,-292,-280,90,-205,-116,90,-79,191,103,-197,-118,103,-43,124,103,161,173,116,-198,-115,116,34,108,129,-201,-150,129,-142,-108,129,38,112,142,-204,-162,142,-134,-101,142,39,76,142,84,120,155,-203,-171,155,-125,-94,155,39,74,155,94,129,168,-202,-172,168,-116,-87,168,40,72,168,105,138,181,-201,-173,181,-107,-79,181,41,70,181,116,150,194,-200,-172,194,41,69,207,-203,-168,207,37,73],
-tower:[60,405,690,100,375,700,140,360,780,180,335,780,220,300,800,260,270,850,300,225,870,340,215,875,380,175,960,420,140,970,460,130,970,500,130,970,540,130,965,580,135,900]
+ox:[-157,118,130,-144,106,123,-144,231,243,-131,100,120,-131,237,256,-118,98,122,-118,237,260,-105,99,130,-105,231,260,-92,-186,143,-92,221,256,-79,-211,165,-79,203,247,-66,-248,232,-53,-257,-244,-53,-233,212,-40,-261,-251,-40,-239,213,-27,-263,-254,-27,-243,217,-14,-265,-256,-14,-245,224,-1,-267,-259,-1,-245,233,12,-269,-261,12,-244,246,25,-271,-263,25,-241,255,38,-273,-265,38,-236,254,51,-275,-267,51,-232,142,51,217,237,64,-277,-269,64,-225,134,77,-282,-268,77,-216,-123,77,-94,124,90,-289,-271,90,-205,-126,90,-57,116,103,-294,-278,103,-201,-122,103,-9,116,116,-206,-119,116,39,80,116,87,116,129,-211,-165,129,-148,-112,129,43,77,129,88,121,142,-215,-177,142,-138,-104,142,43,71,142,94,128,155,-212,-188,155,-127,-96,155,42,69,155,104,136,168,-214,-190,168,-118,-88,168,42,68,168,115,143,181,-217,-192,181,-107,-80,181,41,66,181,125,155,194,-221,-195,194,40,66,207,-225,-190,207,37,73],
 };
-function spread(name,turn){const a=hulls[name],step=name==='tower'?40:16,sum=[];let all=0;for(let i=0;i<a.length;i+=3)sum.push(all+=a[i+2]-a[i+1]);
+function spread(name,turn){const a=hulls[name],step=16,sum=[];let all=0;for(let i=0;i<a.length;i+=3)sum.push(all+=a[i+2]-a[i+1]);
  return leaves.map((l,i)=>{const u=(l.u*31+i*turn)%1,k=sum.findIndex(v=>v>=u*all)*3;return [mix(a[k+1],a[k+2],(l.f*17+i*.618)%1),a[k]+(l.v-.5)*step]})}
 function pair(from,to,order){const a=spread(from,.377).sort(order),b=spread(to,.711).sort(order);return a.map((v,i)=>[...v,...b[i]])}
-const flights={ox:pair('cloud','ox',(a,b)=>a[0]-b[0]),tower:pair('ox','tower',(a,b)=>b[1]-a[1])};
+const flights={ox:pair('cloud','ox',(a,b)=>a[0]-b[0])};
 const clouds=spread('cloud',.529);
-/* Taşların renkleri: aile renklerinin taşa yakın, soluk tonları */
-const eight=['#d99a6c','#8fa9b8','#7fb0a2','#d9b873','#c99a9f','#a9ad7c','#a297b5','#c98573'];
+/* Yığındaki tuğlaların sırası: aynı işaret ya da iki sırlı tuğla yan yana ve üst üste gelmez (tuglalar.svg'deki göz numaraları) */
+const pile=(()=>{const o=[],glazed=[1,3,8,11],row=r=>r*10-r*(r-1)/2;
+for(let r=0;r<7;r++)for(let j=0;j<10-r;j++){const near=[j?o[row(r)+j-1]:-1,r?o[row(r-1)+j]:-1,r?o[row(r-1)+j+1]:-1],by=near.some(n=>glazed.includes(n));
+ if(r===4&&(j===2||j===3))near.push(1);let best=0,low=1e9;for(let n=0;n<12;n++){if(near.includes(n)||by&&glazed.includes(n))continue;const used=o.filter(v=>v===n).length+leaves[r*97+j*13+n].f;if(used<low){low=used;best=n}}
+ o.push(best)}return o})();
 /* Sahnelerin resimleri: kökler hazır olunca sırayla iner, sayfa dururken bir kez ekran boyunda çizilip saklanır.
    Kaydırırken yalnızca hazır resimler yer değiştirir. [en, boy, ekrandaki birim ölçeği] */
 const art={},plates={
-dunya:[800,800,m=>small?1.4/d:2/d],duvar:[1600,1000,m=>m.wide/1600*.7],duvargece:[1600,1000,m=>m.wide/1600*.7],el:[900,840,m=>m.hu],bizoncizgi:[600,430,m=>m.hu],bizonboya:[600,430,m=>m.hu],kule:[1092,618,m=>m.tu]};
+dunya:[800,800,m=>small?1.4/d:2/d],duvar:[1600,1000,m=>m.wide/1600*.7],duvargece:[1600,1000,m=>m.wide/1600*.7],el:[900,840,m=>m.hu],okuzcizgi:[600,430,m=>m.hu],okuzboya:[600,430,m=>m.hu],tablet:[1000,820,m=>m.tab],tuglalar:[1760,780,m=>m.bw/440*1.9],kule:[1092,618,m=>m.tu]};
 function wanted(){const night=theme()==='night';return Object.keys(plates).filter(n=>n!==(night?'duvar':'duvargece'))}
 function ask(i){const n=wanted()[i];if(!n){warm();return}const next=()=>idle(()=>ask(i+1));if(art[n])return next();
  const im=new Image();art[n]=im;im.onload=()=>{im.ok=true;request();next()};im.onerror=()=>{im.bad=(im.bad||0)+1;if(im.bad<3)setTimeout(()=>{im.src=im.src},900);else next()};im.src='/assets/img/grove/'+n+'.svg'+version}
@@ -110,7 +112,11 @@ function plate(n,m=plan()){const [W,H,unit]=plates[n],k=Math.min(2.4,unit(m)*d),
  return store[n]=a}
 /* Ölçüler: yüz, el ve öküz, kule; öküz duvarda elin `apart` kadar sağındadır */
 function plan(){const tall=small&&h>w*1.2,hu=Math.min(w/(tall?620:640),h/760),apart=(tall?450:540)*hu,wide=Math.max(w*1.15,900*hu)+apart;
- return{tall,hu,apart,wide,high:Math.max(wide/1.6,h*1.08),bu:Math.min(w/(tall?585:640),h/730),tu:Math.min(w/1250,h*.6/618)*(tall?0:1)||(w-32)/1092}}
+ return{tall,hu,apart,wide,high:Math.max(wide/1.6,h*1.08),bu:Math.min(w/(tall?585:640),h/730),tu:Math.min(w/1250,h*.6/618)*(tall?0:1)||(w-32)/1092,tab:Math.min(w*.92/1000,h*.78/820),bw:Math.min(w*.092,h*.142)}}
+/* Öküz başından A'ya: aynı üç çizgi. Biçimler öküzün burnu aşağıdayken yazılı; dönünce Fenike alefi, sonra A olur.
+   [bacak: burundan boynuz ucuna, alın çizgisinin yüksekliği, yarı genişliği] */
+const signs=(()=>{const n=16,bend=(a,q,b,t)=>(1-t)*(1-t)*a+2*t*(1-t)*q+t*t*b,leg=f=>Array.from({length:n+1},(_,i)=>f(i/n));
+return[[leg(t=>t<.5?[t*96,98-t*250]:[bend(48,112,84,t*2-1),bend(-27,-34,-108,t*2-1)]),-27,48],[leg(t=>[t*72,95-t*190]),4,95],[leg(t=>[t*84,95-t*190]),-31,56]]})();
 function universe(night,unit){
 const m=plan(),{tall,hu,bu,tu,apart}=m;
 const key=night?'night':'day';
@@ -135,14 +141,11 @@ function jag(across,at,after,amp,step){const far=across?w:h,side=after?far+60:-6
  across?c.lineTo(side,end+step):c.lineTo(end+step,side);c.closePath();c.clip()}
 /* Fırça kenarı: `at` çizgisinin solu, az noktalı düzensiz bir kenarla */
 function brush(at){c.beginPath();c.moveTo(-60,-9);for(let i=0;i<=22;i++)c.lineTo(at+(leaves[i*53%1209].u-.5)*L*.09,h*i/22+(i?0:-9));c.lineTo(-60,h+9);c.closePath();c.clip()}
-/* Toz: çizgi üzerinden geçince kalkar, öteki çizgi vardığında konar. A ve B: [x, y, ölçek, açı] */
-function fly(list,A,B,leave,land,look){const ca=cos(A[3]||0),sa=sin(A[3]||0),cb=cos(B[3]||0),sb=sin(B[3]||0);
- for(let i=0;i<list.length;i++){const v=list[i],l=leaves[i],ax=A[0]+(v[0]*ca-v[1]*sa)*A[2],ay=A[1]+(v[0]*sa+v[1]*ca)*A[2],bx=B[0]+(v[2]*cb-v[3]*sb)*B[2],by=B[1]+(v[2]*sb+v[3]*cb)*B[2];
- const from=leave(ax,ay)+l.f*.03,to=Math.max(from+.1,land(bx,by)),t=(p-from)/(to-from);if(t<=0||t>=1)continue;
- const e=ease(t),k=sin(t*pi);look(i,l,t,mix(ax,bx,e)+k*sin(l.u*9+t*4)*L*.07,mix(ay,by,e)+k*(cos(l.v*11+t*3)*.05-.03)*L)}}
 const line=(a,b,from,to)=>({at:mix(from,to,clip((p-a)/(b-a))),when:v=>a+(b-a)*clip((v-from)/(to-from))});
-const base=h*.782,foot=H+618*tu*.56,toTower=line(5.12,5.86,foot+L*.06,foot-600*tu-L*.06);
-const amp=L*.06,brick=Math.max(12,30*tu),gap=L*.008,sunR=Math.min(h*.46,w*.52);
+const base=h*.782,foot=H+618*tu*.56,toTower=line(6.5,6.92,foot+L*.06,foot-600*tu-L*.06);
+const amp=L*.06,brick=Math.max(12,30*tu),sunR=Math.min(h*.46,w*.52);
+/* Öküzün başı (burnun üstü) ve işaretin oradaki boyu, öküz resminin birimiyle */
+const head=[187,-62],headSize=.8;
 /* Kamera: soluk veren yüz sola çıkar, mağara duvarı sağdan gelir; sonra duvar boyunca öküze kayar */
 const pan=s(3.7,4.1)*w,cam=apart*s(4.24,4.62)-(w-pan),cave=W-cam,inOx=[cave+apart+20*hu,H+12*hu,hu],inTower=[W-(tall?546:550)*tu,foot-618*tu,tu];
 let gold=night?'#fed393':'#a96231',teal=night?'#83cbc4':'#246669',ink=night?'#fff6cb':'#1c455a';
@@ -250,19 +253,48 @@ if(birth<1)for(let j=0;j<480;j++){let l=leaves[j],z=(l.f*2-1),e=l.v*5+2;put(j%2?
 flush((1-birth)*a)
 c.restore()
 }
-halo(c,night,s(5.2,5.7),W,H,sunR);
+halo(c,night,s(5.4,5.9),W,H,sunR);
 if(p>3.7){
-/* Duvar ve üstündeki el */
-const wall=p<5.55&&plate(night?'duvargece':'duvar',m),hand=p>3.9&&p<5.4&&plate('el',m);
-if(wall){set(s(3.7,3.88)*(1-s(5.1,5.55)));c.drawImage(wall,cave+apart/2-m.wide/2,H-m.high/2,m.wide,m.high)}
-if(hand){set(s(3.92,4.17)*(1-s(5.08,5.4)));c.drawImage(hand,cave-450*hu,H-420*hu,900*hu,840*hu)}
+/* Duvar, üstündeki el ve öküz; öküz boyanınca kamera başına yaklaşır */
+if(p<5.62){
+const near=s(5.05,5.45),hx=inOx[0]+head[0]*hu,hy=inOx[1]+head[1]*hu,z=1+near*.9,see=1-s(5.38,5.62);
+c.save();if(near>0){c.translate(mix(hx,W,near),mix(hy,H,near));c.scale(z,z);c.translate(-hx,-hy)}
+const wall=plate(night?'duvargece':'duvar',m),hand=p>3.9&&p<5.4&&plate('el',m);
+if(wall){set(s(3.7,3.88)*see);c.drawImage(wall,cave+apart/2-m.wide/2,H-m.high/2,m.wide,m.high)}
+if(hand){set(s(3.92,4.17)*(1-s(5.05,5.3)));c.drawImage(hand,cave-450*hu,H-420*hu,900*hu,840*hu)}
 /* Öküz soldan sağa boyanır: önce çizgisi, arkasından boyası */
-if(p>4.4&&p<5.9){
- const stroke=(name,a,b)=>{const m1=plate(name,m);if(!m1)return;const done=p>=b,at=inOx[0]+mix(-320,330,(p-a)/(b-a))*hu;if(p<=a)return;
- c.save();if(p>5.1)jag(false,toTower.at-gap,false,amp,brick);else if(!done)brush(at);set(1);c.drawImage(m1,inOx[0]-315*hu,inOx[1]-190*hu,600*hu,430*hu);c.restore()};
- stroke('bizonboya',4.56,4.95);stroke('bizoncizgi',4.42,4.82)}
-/* Boya taşa dönüşür: çizginin altında kule yükselir, üstünde öküz çözülür */
-if(p>5.1){const b=plate('kule',m);if(b){c.save();if(p<5.88)jag(false,toTower.at,true,amp,brick);set(1);c.drawImage(b,inTower[0],inTower[1],1092*tu,618*tu);c.restore()}}
+const stroke=(name,a,b,gone)=>{if(p<=a||gone<=0)return;const m1=plate(name,m);if(!m1)return;
+ c.save();if(p<b)brush(inOx[0]+mix(-320,330,(p-a)/(b-a))*hu);set(gone);c.drawImage(m1,inOx[0]-315*hu,inOx[1]-190*hu,600*hu,430*hu);c.restore()};
+stroke('okuzboya',4.56,4.95,1-s(5.12,5.34));stroke('okuzcizgi',4.42,4.82,1-s(5.2,5.44));
+c.restore()}
+/* Yığının tuğla boyu ve ortası: önce yakından, sonra uzaktan, en sonunda kulenin yerinde */
+const settle=s(6.42,6.66),bw=m.bw*mix(mix(1.9,1,s(6.12,6.44)),955*tu/(10*m.bw),settle),bh=bw*.578,oy=mix(H,foot-6*tu-3.5*bh,settle),fade=y=>1-clip((p-toTower.when(y))/.05);
+/* Duvar kil tablete döner; öküz başı işareti dönerek harf olur, tablet yığının ortasındaki tuğla olarak kalır */
+function clayTablet(){
+const near=s(5.05,5.45),shrink=s(6.02,6.24),grow=mix(1.5,1,s(5.36,5.62)),gone=fade(oy),tw=mix(1000*m.tab*grow,bw*1.12,shrink),th=mix(820*m.tab*grow,bw*.655,shrink);
+const sx=mix(inOx[0]+head[0]*hu,W,near),sy=mix(mix(inOx[1]+head[1]*hu,H,near),oy,shrink);
+const clay=p>5.36&&plate('tablet',m);if(clay){set(s(5.36,5.5)*gone);c.drawImage(clay,W-tw/2,sy-th/2,tw,th)}
+const one=s(5.56,5.72),two=s(5.8,5.96),turn=(one+two)*pi/2,k=mix(headSize*hu*(1+near*.9),Math.min(tw/1000,th/820)*2.35,s(5.36,5.56)),cut=s(5.4,5.56);
+const [P,Q,R]=signs,at=(a,b,d)=>mix(mix(a,b,one),d,two),ca=cos(turn),sa=sin(turn),drawn=clip((p-5.12)/.2);
+const lines=[-1,1].map(e=>P[0].map((v,i)=>[e*at(v[0],Q[0][i][0],R[0][i][0]),at(v[1],Q[0][i][1],R[0][i][1])]));
+const by=at(P[1],Q[1],R[1]),bx=at(P[2],Q[2],R[2]);lines.push([[-bx,by],[bx,by]]);
+const carve=(o,wide,col,a)=>{set(a*gone);c.strokeStyle=col;c.lineWidth=wide*k;c.lineCap=c.lineJoin='round';c.beginPath();
+ lines.forEach((l,n)=>{const len=n<2?l.length*clip(drawn*1.5-n*.2):drawn>.8?2:0;for(let i=0;i<len;i++){const x=l[i][0]*ca-l[i][1]*sa,y=l[i][0]*sa+l[i][1]*ca;c[i?'lineTo':'moveTo'](sx+x*k+o*k,sy+y*k+o*k)}});c.stroke()};
+c.save();
+if(cut>0){carve(2.4,17,'#fff0cf',cut*.85);carve(-1.4,17,'#6d3a1e',cut);carve(.6,12.5,'#a8683a',cut)}
+if(cut<1)carve(0,15,night?'#f0c88c':'#4a1f14',1-cut);
+c.restore();
+/* Kazınan kilin kırıntısı */
+const work=sin(one*pi)+sin(two*pi);if(work>.02){for(let i=0;i<150;i++){const l=leaves[i],t=(l.f*7+p*6)%1,a=l.a+turn;put(i%3?'#b87a48':'#e9c793',work*(1-t),sx+cos(a)*k*95*l.u+(l.v-.5)*t*k*60,sy+sin(a)*k*95*l.u+t*t*k*110,(1.5+l.v*3.5)*k*.6)}flush()}}
+/* Her yandan başka yazıların "a" işaretini taşıyan tuğlalar gelir, basamaklı yığın kulenin yerine oturur */
+if(p>6.12&&p<6.96){const b=plate('tuglalar',m);if(b){const iw=b.width/4,ih=b.height/3;
+for(let r=0,i=0;r<7;r++)for(let j=0;j<10-r;j++,i++){const l=leaves[r*41+j*7];if(r===3&&j===3)continue;
+ const t=clip((p-6.12-r*.022-l.f*.08)/.16),e=1-(1-t)**3,x=W+(j-(9-r)/2)*bw,y=oy+(3-r)*bh,a=Math.min(1,t*5)*fade(y);if(a<=0)continue;
+ const n=pile[i],far=(1-e)*D*.62;
+ c.save();c.translate(x+cos(l.a)*far,y+sin(l.a)*far-sin(t*pi)*bh*.5);if(e<1)c.rotate((1-e)*(l.v-.5)*3);set(a);
+ c.drawImage(b,n%4*iw,Math.floor(n/4)*ih,iw,ih,-bw/2,-bw*.2955,bw,bw*.591);c.restore()}}}
+if(p>5.12&&p<6.96)clayTablet();
+if(p>6.48){const b=plate('kule',m);if(b){c.save();if(p<6.94)jag(false,toTower.at,true,amp*.4,brick);set(1);c.drawImage(b,inTower[0],inTower[1],1092*tu,618*tu);c.restore()}}
 }
 /* Soluk boya tozuna döner ve elin çevresine konar */
 if(p>3.46&&p<4.24){const mx=W+(tall?129:154)*bu-pan,my=base-238*bu;
@@ -271,8 +303,6 @@ if(p>3.46&&p<4.24){const mx=W+(tall?129:154)*bu-pan,my=base-238*bu;
  put(i%4?(i%2?'#b5512c':'#8f3f26'):'#d98a52',Math.min(1,t*7)*(.55+.45*l.u),x,y,r*.6)}flush()}
 if(p>4.24&&p<5){for(let i=0;i<leaves.length;i+=2){const l=leaves[i],v=flights.ox[i],from=4.25+l.u*.2,to=4.56+.39*clip((v[2]+320)/650),t=(p-from)/(to-from);if(t<=0||t>=1)continue;
  const e=ease(t),k=sin(t*pi),r=(1.6+l.v*3)*hu;put(i%3?'#a8482a':'#5a2f20',Math.min(1,t*8),mix(cave+v[0]*hu,inOx[0]+v[2]*hu,e),mix(H+v[1]*hu,inOx[1]+v[3]*hu,e)+k*sin(l.v*9+t*3)*L*.05,r*.6)}flush()}
-if(p>5.08&&p<6){const u=Math.max(.5,tu),stone=night?['#e3b173','#b9774a','#46606b']:['#e0a866','#a9633d','#2d4c5a'];
- fly(flights.tower,inOx,inTower,(x,y)=>toTower.when(y+gap),(x,y)=>toTower.when(y),(i,l,t,x,y)=>{if(i%3)return;const g=ease(t*2.2),a=mix(5,24+l.v*16,g)*u,b=mix(12,13+l.f*4,g)*u;put(t<.24?'#a8482a':t<.68?eight[i/3%8]:stone[i/3%3],Math.min(1,t*9),x-a/2,y-b/2,a,b)});flush()}
 c.restore()
 }
 function request(){if(!queued){queued=true;requestAnimationFrame(draw)}}
@@ -294,7 +324,7 @@ function draw(now){
  const cy=mix(mix(360,553,A),247,B);
  const X=v=>x+(v-400)*scale,Y=v=>y+(v-cy)*scale;
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
- const close=p>.65;let opacity=close?(h>420?s(5.84,6.02):0):1-s(.012,.085);fall.hidden=p>.05;
+ const close=p>.65;let opacity=close?(h>420?s(6.88,7.06):0):1-s(.012,.085);fall.hidden=p>.05;
  words.classList.toggle('finish',close);words.style.top=close?Math.round(h*.46+618*plan().tu*.56+10)+'px':'';words.style.opacity=opacity;words.inert=opacity<.5;words.style.visibility=opacity<.01?'hidden':'visible';
  guide.style.transform=p>END-.04?'rotate(180deg)':'none';
  guide.setAttribute('aria-label',p>END-.04?hkT('Back to top','Başa dön'):hkT('Scroll','Kaydır'));
@@ -330,7 +360,7 @@ function draw(now){
  if(veins.length){ctx.globalAlpha=.54;ctx.strokeStyle=night?'#fff3bd':'#ebdf9f';ctx.lineWidth=Math.max(.6,veins[4]*.045);ctx.beginPath();for(let i=0;i<veins.length;i+=5){ctx.moveTo(veins[i],veins[i+1]);ctx.lineTo(veins[i+2],veins[i+3])}ctx.stroke()}
  ctx.globalAlpha=1;ctx.setTransform(d,0,0,d,0,0);
 }
-guide.addEventListener('click',()=>{let next=[.28,.565,.98,1.5,2.26,2.86,3.6,4.2,5.02,END-.01].find(t=>t>p+.028)||0;scrollTo({top:start+max*place(next),behavior:'smooth'})});
+guide.addEventListener('click',()=>{let next=[.28,.565,.98,1.5,2.26,2.86,3.6,4.2,5.02,5.5,5.98,6.5,END-.01].find(t=>t>p+.028)||0;scrollTo({top:start+max*place(next),behavior:'smooth'})});
 main.classList.add('animated');
 const fall=document.createElement('div');fall.className='fall';fall.setAttribute('aria-hidden','true');for(let i=0;i<7;i++)fall.appendChild(document.createElement('i'));words.before(fall);
 addEventListener('resize',measure);addEventListener('scroll',request,{passive:true});addEventListener('hk:theme',request);low.addEventListener('change',measure);load(theme());measure();document.fonts.ready.then(measure);

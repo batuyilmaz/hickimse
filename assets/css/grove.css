@@ -1,7 +1,7 @@
 
 .grove{position:relative;--fg:#143f35;--gold:#89421e;--paper:#fff;background:var(--paper);color:var(--fg)}
 .grove+.site-footer{margin-top:0}
-@media screen and (prefers-reduced-motion:no-preference){.grove.animated{min-height:806svh}}
+@media screen and (prefers-reduced-motion:no-preference){.grove.animated{min-height:861svh}}
 .grove:not(.animated) .guide{display:none}
 .grove__still{position:absolute;right:0;top:2%;width:57.5%;height:92%;object-fit:contain}
 [data-theme=dark] .grove{--fg:#f4ebd8;--gold:#ffda97;--paper:#09242b;background:radial-gradient(ellipse at 60% 45%,#163f40,#08212c)}
