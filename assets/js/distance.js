@@ -10,7 +10,7 @@ const renk = v => 'hsl(' + Math.round(120 - 190 * Math.max(0, Math.min(1, (v / 1
 const tur = w => T.map((o, i) => i).filter(i => T[i].t === w), ilk = () => ({ src: { dil: tur('dil'), aile: tur('aile') }, tgt: { dil: tur('dil').filter(i => T[i].f), aile: tur('aile').filter(i => T[i].f) } });
 const S = { ...ilk(), w: 'dil', n: 0, lim: 100, h: 'F', col: true, g0: .2, g1: 1, run: [], open: null, q: '', tab: 'dist', mode: 'tek', ilk: null, cift: [], tek: [], own: false, out: false, agg: true, sira: null }; let R = null, Y = null, yIste = false;
 
-const pair = (a, b) => R[Math.min(a, b) + '-' + Math.max(a, b)], tekil = (p, n) => p[(S.h === 'A' ? 5 : S.h === 'B' ? 11 : -1) + n], dizi = p => S.h === 'F' ? p[0] : N6.reduce((t, n) => t + tekil(p, n), 0) / 6, ikisi = (p, n) => (2 * tekil(p, n) + dizi(p)) / 3; // düz ortalama; p[0]'da aile payı da var (ALGORITMA.md 8t)
+const pair = (a, b) => R[Math.min(a, b) + '-' + Math.max(a, b)], tekil = (p, n) => p[(S.h === 'A' ? 5 : S.h === 'B' ? 11 : -1) + n], dizi = p => S.h === 'F' ? p[0] : N6.reduce((t, n) => t + tekil(p, n), 0) / 6, tekpay = (d, D7) => ((3 - D.pay) * d + D.pay * D7) / 3, ikisi = (p, n) => tekpay(tekil(p, n), dizi(p)); // düz ortalama; p[0]'da aile payı da var (ALGORITMA.md 8t)
 // S.h: F üç algoritma birlikte, aile aile · A ünsüz · B ünlü + ünsüz
 const val = (a, b) => { const p = pair(a, b); return S.n ? ikisi(p, S.n) : dizi(p); };
 const members = o => T.filter(x => x.t === 'dil' && x.f === o.f && x.g === o.g && !x.p), word = (o, n) => o.w[n - 2][0]; // sayı yalnız dillerde vardır, ailede yok
@@ -35,7 +35,7 @@ const kumeVal = (k, t, f) => { const v = k.l.filter(i => i !== t && pair(i, t)).
 function karsi([a, b]) {
   const L = S.src[S.w].filter(x => x !== a && x !== b).map(x => [x, val(a, x), val(b, x)]).map(x => [...x, Math.round(x[1] - x[2])]).sort((x, y) => x[3] - y[3]), k = Math.floor(S.lim / 2) || 1;
   const yari = (ad, l) => l.length ? '<h3 class="dt-out__s">' + ad + '</h3><ol class="dt-list">' + l.map(([x, p, q, d]) => '<li><div class="dt-row"><span class="dt-row__v"' + (S.col ? ' data-r="hsl(' + Math.round(d < 0 ? 60 + Math.min(1, -d / 400) * 90 : 60 - Math.min(1, d / 400) * 110) + ' 88% 56%)"' : '') + '>' + (d < 0 ? '−' : d ? '+' : '') + num(Math.abs(d)) + '</span><span class="dt-row__a">' + dot(T[x]) + '<span>' + esc(T[x].a) + '</span></span><span class="dt-row__w">' + num(p) + ' − ' + num(q) + '</span></div></li>').join('') + '</ol>' : '';
-  return '<section class="dt-out"><h2 class="dt-out__h">' + U.diff + ' ' + esc(T[a].a) + ' − ' + esc(T[b].a) + '</h2>' + (L.length ? yari(U.nearer + ' ' + esc(T[a].a), L.filter(x => x[3] < 0).slice(0, k)) + yari(U.nearer + ' ' + esc(T[b].a), L.filter(x => x[3] > 0).reverse().slice(0, k)) + yari(U.equal, L.filter(x => !x[3]).slice(0, k)) : '<p class="dt-out__n">' + U.nosrc + '</p>') + '</section>';
+  return '<section class="dt-out"><h2 class="dt-out__h">' + U.diff + ' ' + esc(T[a].a) + ' − ' + esc(T[b].a) + (S.n ? ', ' + S.n : '') + '</h2>' + (L.length ? yari(U.nearer + ' ' + esc(T[a].a), L.filter(x => x[3] < 0).slice(0, k)) + yari(U.nearer + ' ' + esc(T[b].a), L.filter(x => x[3] > 0).reverse().slice(0, k)) + yari(U.equal, L.filter(x => !x[3]).slice(0, k)) : '<p class="dt-out__n">' + U.nosrc + '</p>') + '</section>';
 }
 // Tek: altı sayının her birinde en yakın kaynak sayılır; karışım oranı değildir. Eşitlikte pay bölünür
 function tekli(t) {
@@ -67,8 +67,9 @@ const satirlar = (l, yer) => l.map(i => '<li>' + dot(T[i]) + '<span lang="und-fo
 function draw() {
   $$('[data-opt="w"]').forEach(b => { b.textContent = U.list + ': ' + U[S.w]; }); $('[data-opt="mode"]').textContent = U.mode + ': ' + U['m_' + S.mode]; for (const [k, ad] of [['col', U.col], ['own', U.ownf], ['out', U.outk], ['agg', U.agg]]) $$('[data-opt="' + k + '"]').forEach(b => { b.textContent = ad + ': ' + (S[k] ? U.yes : U.no); });
   $('.dt-nums').hidden = S.w === 'aile'; $('#dt-p-cok [data-opt="agg"]').hidden = S.w === 'aile'; $$('[data-h]').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === S.h)); $$('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === S.n));
-  $('#dtTargets').innerHTML = S.tgt[S.w].map(i => '<button type="button" data-t="' + i + '" aria-pressed="' + (S.mode === 'fark' ? S.ilk === i : S.run.includes(i)) + '">' + dot(T[i]) + '<span>' + esc(T[i].a) + '</span></button>').join('') || '<p class="dt-out__n">' + U.notgt + '</p>';
-  $('#dtTek').innerHTML = S.tgt.dil.map(i => '<button type="button" data-tk="' + i + '" aria-pressed="' + S.tek.includes(i) + '">' + dot(T[i]) + '<span>' + esc(T[i].a) + '</span></button>').join('') || '<p class="dt-out__n">' + U.notgt + '</p>';
+  $('#dtTargets').innerHTML = S.tgt[S.w].map(i => '<button type="button" data-t="' + i + '" aria-pressed="' + (S.mode === 'fark' ? S.ilk === i : S.run[0] === i) + '">' + dot(T[i]) + '<span>' + esc(T[i].a) + '</span></button>').join('') || '<p class="dt-out__n">' + U.notgt + '</p>';
+  $('[data-act="all"]').disabled = S.mode === 'fark' && S.ilk === null; // fark kipinde önce ilk hedef seçilir
+  $('#dtTek').innerHTML = S.tgt.dil.map(i => '<button type="button" data-tk="' + i + '" aria-pressed="' + (S.tek[0] === i) + '">' + dot(T[i]) + '<span>' + esc(T[i].a) + '</span></button>').join('') || '<p class="dt-out__n">' + U.notgt + '</p>';
   const e = eslesen(); $('#dtFound').innerHTML = satirlar(e); $('#dtCount').textContent = e.length; $('#dtGroups').innerHTML = [U.in, U.outk, ...new Set(tur(S.w).map(i => T[i].g))].map(g => '<button type="button" data-g="' + esc(g) + '" aria-pressed="' + (S.q === g) + '">' + esc(g) + '</button>').join('');
   for (const y of ['src', 'tgt']) { $('#dt-' + y + '-l').innerHTML = satirlar(S[y][S.w], y) || '<li>' + U.empty + '</li>'; $('#dt-' + y + '-c').textContent = S[y][S.w].length; }
   cikti();
@@ -88,6 +89,7 @@ const varsay = w => S.tgt[w][0] === undefined ? [] : [S.tgt[w].find(i => T[i].k 
 $('.dt-tabs').addEventListener('click', e => { const b = e.target.closest('[role="tab"]'); if (b) { sekme(b.dataset.tab); adres(); } });
 $('.dt-tabs').addEventListener('keydown', e => { const y = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!y) return; const l = $$('[role="tab"]'), i = l.indexOf(document.activeElement); e.preventDefault(); sekme(l[(i + y + l.length) % l.length].dataset.tab, true); adres(); });
 const git = (dugme, cik, in_) => { const y = $(dugme); if (y) y.focus({ preventScroll: true }); if (in_ && matchMedia('(max-width:640px)').matches) { const p = $(cik).closest('.dt-p'); p.scrollTop += $(cik).getBoundingClientRect().top - p.getBoundingClientRect().top - 8; } };
+const yolAl = () => { if (Y || yIste) return; yIste = true; fetch(D.yol).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(j => { const o = document.activeElement?.dataset?.p; Y = j; cikti(); formul(); const y = o && $('[data-p="' + o + '"]'); if (y) y.focus({ preventScroll: true }); }).catch(() => { yIste = false; formul(true); }); };
 $('.dt-app').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.opt === 'w') { const w = S.w === 'dil' ? 'aile' : 'dil'; set({ w, n: w === 'aile' ? 0 : S.n, run: varsay(w), open: null, q: '', ilk: null, cift: [], sira: null }); $('#dtFilter').value = ''; }
@@ -100,15 +102,35 @@ $('.dt-app').addEventListener('click', e => {
   else if (d.copy) { if (!TAB) return; const a = d.copy === 'csv' ? ',' : '\t', m = TAB.map(l => l.map(x => typeof x === 'number' ? (x / 1000).toFixed(3) : x === null ? '' : a === ',' && /[",]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x).join(a)).join('\n'), say = $('#dtCopy'); Promise.resolve().then(() => navigator.clipboard.writeText(m)).then(() => { say.textContent = U.copied; }, () => { say.textContent = U.nocopy; }); }
   else if (d.act === 'x') { $('#dtFilter').value = ''; set({ q: '' }); } else if (d.g) { const q = S.q === d.g ? '' : d.g; $('#dtFilter').value = q; set({ q }); const y = $$('[data-g]').find(x => x.dataset.g === d.g); if (y) y.focus({ preventScroll: true }); }
   else if (d.add) { S[d.add][S.w] = tur(S.w).filter(i => S[d.add][S.w].includes(i) || eslesen().includes(i)); S.sira = null; draw(); $('#dtSay').textContent = U.added; }
-  else if (d.empty) { S[d.empty][S.w] = []; S.sira = null; if (d.empty === 'tgt') Object.assign(S, { run: [], cift: [], ilk: null }, S.w === 'dil' ? { tek: [] } : {}); draw(); } else if (d.reset) { S[d.reset][S.w] = ilk()[d.reset][S.w]; S.sira = null; draw(); }
+  else if (d.empty) { S[d.empty][S.w] = []; S.sira = null; if (d.empty === 'tgt') Object.assign(S, { run: [], cift: [], ilk: null }, S.w === 'dil' ? { tek: [] } : {}); draw(); } else if (d.reset) { S[d.reset][S.w] = ilk()[d.reset][S.w]; S.sira = null; if (d.reset === 'tgt') { const v = i => S.tgt[T[i].t].includes(i); S.run = S.run.filter(v); S.tek = S.tek.filter(v); S.cift = S.cift.filter(c => c.every(v)); if (S.ilk !== null && !v(S.ilk)) S.ilk = null; } draw(); }
   else if (d.x) { const y = b.closest('[data-y]').dataset.y, i = +d.x, sr = S[y][S.w].indexOf(i); S[y][S.w] = S[y][S.w].filter(j => j !== i); if (y === 'tgt') { S.run = S.run.filter(j => j !== i); S.tek = S.tek.filter(j => j !== i); S.cift = S.cift.filter(c => !c.includes(i)); if (S.ilk === i) S.ilk = null; } S.sira = null; draw(); const l = $$('#dt-' + y + '-l [data-x]'), z = l[Math.min(sr, l.length - 1)]; if (z) z.focus({ preventScroll: true }); }
   else if (d.p) { S.open = S.open === d.p ? null : d.p; cikti(); const y = $('[data-p="' + d.p + '"]'); if (y) y.focus({ preventScroll: true });
-    if (S.open && !Y && !yIste) { yIste = true; fetch(D.yol).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(j => { const o = document.activeElement?.dataset?.p; Y = j; cikti(); const y = o && $('[data-p="' + o + '"]'); if (y) y.focus({ preventScroll: true }); }).catch(() => { yIste = false; }); } }
+    if (S.open) yolAl(); }
 });
 $('#dtFilter').addEventListener('input', e => { S.q = e.target.value; draw(); });
 $$('[data-num]').forEach(x => { const k = x.dataset.num, goster = () => { x.value = k === 'lim' ? S.lim : TR ? String(S[k]).replace('.', ',') : S[k]; }; goster(); x.addEventListener('change', () => { const v = parseFloat(x.value.replace(',', '.')), y = k === 'lim' ? Math.max(1, Math.round(v)) : Math.max(0, v); if (isFinite(y)) S[k] = y; goster(); cikti(); }); });
 
+// Formül bölümü: örneğin sayıları ve cetvelleri. Yeni hesap yapılmaz, değerler verideki sonuçlardır; uzunluk düzeltmesinden önceki değer geri çevrilir (d = x + (1 − x)/(n + 1)).
+const fA = $('#fmA'), fB = $('#fmB'), onda = (v, k) => { const s = v.toFixed(k); return TR ? s.replace('.', ',') : s; }, yuz = v => { const s = onda(v, 1).replace(/[.,]0$/, ''); return TR ? '%' + s : s + '%'; }; let fn = 4, fy = [fA.value, fB.value];
+function formul(hata) {
+  const a = T.findIndex(o => o.k === fA.value), b = T.findIndex(o => o.k === fB.value), k = Math.min(a, b) + '-' + Math.max(a, b), y = (Y || D.ex)[k], koy = (id, h) => { $('[data-fm="' + id + '"]').innerHTML = h; };
+  if (!R) return; if (!y) { if (hata) koy('w', '<span class="fm-f">' + U.fail + '</span>'); else yolAl(); return; }
+  const p = R[k], q = y[fn - 2], ters = a > b, n = q[10], ham = v => Math.max(0, 1000 - (1000 - v) * (n + 1) / n), bir = N6.map(i => p[i - 1]), d = bir[fn - 2], u = bir.reduce((x, v) => x + v, 0) / 6, [w, F, s, t2] = y[6], xA = ham(q[3]), xB = ham(q[4]), x = ham(d);
+  const son = Math.max(1150, 1.04 * Math.max(xA, xB, x, F, ...bir)), yer = v => (v / son * 100).toFixed(2) + '%', ar = (i, j) => 'left:' + yer(Math.min(i, j)) + ';width:' + yer(Math.abs(i - j));
+  const satir = (ad, v, o = {}) => '<li' + (o.r ? ' class="is-r"' : o.on ? ' class="is-on"' : '') + '><span class="fm-k">' + ad + '</span><span class="fm-c"><i class="fm-1" style="left:' + yer(1000) + '"></i>' + (o.uc ? '<i class="fm-y" style="' + ar(...o.uc) + '"></i>' : '') + (o.bas === undefined ? '<i class="fm-o" style="left:' + yer(v) + '"></i>' : '<i class="fm-b" style="' + ar(o.bas, o.bas + v) + '"></i>') + '</span><b>' + num(v) + '</b></li>';
+  const ciz = (id, l) => koy(id, '<ol class="fm-g">' + l.join('') + '</ol><p class="fm-e" aria-hidden="true"><span>0</span><span style="left:' + yer(1000) + '">1</span></p>');
+  const v = x => '<i class="fm-i">' + x + '</i>', ipa = x => '<span lang="und-fonipa">' + esc(x) + '</span>', soz = (o, i) => ipa(word(o, i));
+  koy('w', '<span class="fm-f"><small>' + esc(T[a].a) + '</small>' + soz(T[a], fn) + '</span><span class="fm-f fm-f--a"><small>' + [U.anc, U.root, U.stage, U.erk][q[8]] + '</small>' + ipa(q[0]) + '</span><span class="fm-f"><small>' + esc(T[b].a) + '</small>' + soz(T[b], fn) + '</span>');
+  let top = 0; const L = [], z = q[9], ekle = (ad, c) => { c = Math.max(0, c); if (!c) return; L.push(satir(ad, c, { bas: top })); top += c; }, yan = (o, l, c) => { L.push('<li class="fm-h2">' + esc(o.a) + '</li>'); l.forEach(([x, c]) => ekle(ipa(x), c)); ekle(U.own, c); };
+  if (typeof z[2] === 'number') for (const [o, i] of [[T[a], +ters], [T[b], +!ters]]) yan(o, z[i], z[i + 2]); else z.forEach(([s, t, c]) => ekle(s === '∅' && t === '∅' ? U.lost : ipa((ters ? t : s) + ' ~ ' + (ters ? s : t)), c));
+  ciz('c', [...L, satir(v('A'), xA, { r: 1 }), satir(v('B'), xB, { r: 1 })]); ciz('x', [satir(v('A'), xA), satir(v('B'), xB), satir(v('x'), x, { r: 1, uc: [xA, xB] })]); ciz('d', [satir(v('x'), x), satir('1', 1000), satir(v('d'), d, { r: 1, uc: [x, 1000] })]);
+  ciz('u', [...N6.map(i => satir('<b>' + i + '</b> ' + soz(T[a], i) + ', ' + soz(T[b], i), bir[i - 2], { on: i === fn })), satir(v('u'), u, { r: 1, uc: [Math.min(...bir), Math.max(...bir)] })]); ciz('D', [satir(v('u'), u), satir(v('F'), F), satir(v('D'), p[0], { r: 1, uc: [u, F] })]);
+  for (const [i, x] of Object.entries({ A: num(xA), B: num(xB), g: yuz(q[5]), n: String(n), F: num(F), w: yuz(w / 10), s: onda(s / 1e6, 4), t: onda(t2 / 1e6, 4), T: num(tekpay(d, p[0])) })) $('[data-fv="' + i + '"]').textContent = '= ' + x;
+}
+for (const f of [fA, fB]) f.addEventListener('change', () => { if (fA.value === fB.value) (f === fA ? fB : fA).value = fy[f === fA ? 0 : 1]; if (fA.value !== fB.value) fy = [fA.value, fB.value]; formul(); });
+$('.fm-n').addEventListener('click', e => { const b = e.target.closest('[data-fn]'); if (!b) return; fn = +b.dataset.fn; $$('[data-fn]').forEach(x => x.setAttribute('aria-pressed', x === b)); formul(); });
+
 { const q = new URLSearchParams(location.search); if (q.get('w') === 'aile') S.w = 'aile'; if (/^[2-7]$/.test(q.get('n') || '')) S.n = +q.get('n'); const i = T.findIndex(o => o.k === q.get('d')); if (i >= 0) S.w = T[i].t; if (S.w === 'aile') S.n = 0; S.run = i >= 0 ? [i] : varsay(S.w); S.tek = i >= 0 && T[i].t === 'dil' ? [i] : varsay('dil'); const t = q.get('t'); if (t && $('[data-tab="' + CSS.escape(t) + '"]')) sekme(t); }
 draw();
-fetch(D.src).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(j => { R = j.r; cikti(); }).catch(() => { for (const x of ['#dtOut', '#dtTekOut', '#dtCokOut']) $(x).innerHTML = '<p class="dt-out__n">' + U.fail + '</p>'; });
+fetch(D.src).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(j => { R = j.r; cikti(); formul(); }).catch(() => { for (const x of ['#dtOut', '#dtTekOut', '#dtCokOut']) $(x).innerHTML = '<p class="dt-out__n">' + U.fail + '</p>'; });
 })();
