@@ -53,11 +53,11 @@ function coklu() {
   TAB = [[U.targetc, ...K.map(k => k.a)], ...H.map(([t, v]) => [T[t].a, ...v]), [U.avg, ...ort]];
   return '<table class="dt-mt"><thead><tr><th scope="col" aria-sort="' + ok(-1) + '"><button type="button" data-sira="-1">' + U.targetc + '</button></th>' + K.map((k, c) => '<th scope="col" aria-sort="' + ok(c) + '"><button type="button" data-sira="' + c + '"><span>' + esc(k.a) + '</span></button></th>').join('') + '</tr></thead><tbody>' + H.map(([t, v]) => '<tr><th scope="row">' + dot(T[t]) + esc(T[t].a) + '</th>' + v.map(gz).join('') + '</tr>').join('') + '</tbody><tfoot><tr><th scope="row">' + U.avg + '</th>' + ort.map(gz).join('') + '</tr></tfoot></table>';
 }
-// dil listesi aile aile gider: önce hedefin kendi ailesi, sonra bütün aileler tek sırada, üyelerinin ortanca uzaklığına göre (tek aykırı dil aileyi kaydırmasın); kurulmuş ön diller (p) ortancaya girmez
-const grupla = (o, L) => { const G = new Map(); for (const x of L) { const g = T[x[0]].g; G.has(g) ? G.get(g).push(x) : G.set(g, [x]); }
-  return [...G].map(([g, l]) => { const k = l.filter(x => !T[x[0]].p), s = k.length ? k : l; return { g, l, m: (s[(s.length - 1) >> 1][1] + s[s.length >> 1][1]) / 2 }; }).sort((x, y) => (y.g === o.g) - (x.g === o.g) || x.m - y.m).flatMap(({ l }) => l); }; // aile başlığı yazılmaz (kullanıcı): aileyi yalnız renkli nokta gösterir, adı ekran okuyucuya gizli
+// dil listesi aile aile gider: bütün aileler tek sırada, üyelerinin ortanca uzaklığına göre (tek aykırı dil aileyi kaydırmasın); hedefin kendi ailesine öncelik verilmez, 2–7'de zaten 32/32 en üstte çıkar; kurulmuş ön diller (p) ortancaya girmez
+const grupla = L => { const G = new Map(); for (const x of L) { const g = T[x[0]].g; G.has(g) ? G.get(g).push(x) : G.set(g, [x]); }
+  return [...G].map(([, l]) => { const k = l.filter(x => !T[x[0]].p), s = k.length ? k : l; return { l, m: (s[(s.length - 1) >> 1][1] + s[s.length >> 1][1]) / 2 }; }).sort((x, y) => x.m - y.m).flatMap(({ l }) => l); }; // aile başlığı yazılmaz (kullanıcı): aileyi yalnız renkli nokta gösterir, adı ekran okuyucuya gizli
 function table(a) {
-  const o = T[a], L = S.src[S.w].filter(b => b !== a).map(b => [b, val(a, b)]).sort((x, y) => x[1] - y[1] || dizi(pair(a, x[0])) - dizi(pair(a, y[0]))), H = S.h === 'F' && S.w === 'dil' ? grupla(o, L) : L, son = H.slice(0, S.lim);
+  const o = T[a], L = S.src[S.w].filter(b => b !== a).map(b => [b, val(a, b)]).sort((x, y) => x[1] - y[1] || dizi(pair(a, x[0])) - dizi(pair(a, y[0]))), H = S.h === 'F' && S.w === 'dil' ? grupla(L) : L, son = H.slice(0, S.lim);
   return '<section class="dt-out"><h2 class="dt-out__h">' + U.to + ' ' + esc(o.a) + (S.n ? '<span lang="und-fonipa"> ' + S.n + ': ' + esc(word(o, S.n)) + '</span>' : '') + '</h2>' + (o.k === 'Armenian' ? '<p class="dt-out__n">' + U.arm + '</p>' : '') + (son.length ? '<ol class="dt-list">' + son.map(([b, v]) => { const x = T[b], ac = S.open === a + '-' + b;
     return '<li><button type="button" class="dt-row" data-p="' + a + '-' + b + '" aria-expanded="' + ac + '"><span class="dt-row__v"' + (S.col ? ' data-r="' + renk(v) + '"' : '') + '>' + num(v) + '</span><span class="dt-row__a">' + dot(x) + '<span>' + esc(x.a) + (H !== L ? '<span class="sr-only">, ' + esc(x.g) + '</span>' : '') + '</span></span><span class="dt-row__w"' + (S.n ? ' lang="und-fonipa"' : '') + '>' + esc(S.n ? word(x, S.n) : x.t === 'dil' && S.h !== 'F' ? x.g : '') + '</span></button>' + (ac ? detail(a, b) : '') + '</li>'; }).join('') + '</ol>' : '<p class="dt-out__n">' + U.nosrc + '</p>') + '</section>';
 }
@@ -87,7 +87,7 @@ const varsay = w => S.tgt[w][0] === undefined ? [] : [S.tgt[w].find(i => T[i].k 
 
 $('.dt-tabs').addEventListener('click', e => { const b = e.target.closest('[role="tab"]'); if (b) { sekme(b.dataset.tab); adres(); } });
 $('.dt-tabs').addEventListener('keydown', e => { const y = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!y) return; const l = $$('[role="tab"]'), i = l.indexOf(document.activeElement); e.preventDefault(); sekme(l[(i + y + l.length) % l.length].dataset.tab, true); adres(); });
-const git = (dugme, cik, in_) => { const y = $(dugme); if (y) y.focus({ preventScroll: true }); if (in_ && matchMedia('(max-width:860px)').matches) $(cik).scrollIntoView({ block: 'start' }); };
+const git = (dugme, cik, in_) => { const y = $(dugme); if (y) y.focus({ preventScroll: true }); if (in_ && matchMedia('(max-width:640px)').matches) { const p = $(cik).closest('.dt-p'); p.scrollTop += $(cik).getBoundingClientRect().top - p.getBoundingClientRect().top - 8; } };
 $('.dt-app').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.opt === 'w') { const w = S.w === 'dil' ? 'aile' : 'dil'; set({ w, n: w === 'aile' ? 0 : S.n, run: varsay(w), open: null, q: '', ilk: null, cift: [], sira: null }); $('#dtFilter').value = ''; }
