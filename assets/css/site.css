@@ -2433,7 +2433,7 @@ html[data-page="dt"] .page-head.dt-head{min-height:0;padding-block:clamp(24px,4v
   .home .hero__in::before,:root[data-ton] .page-head::before{
     content:'';position:absolute;z-index:-1;inset:0 auto 0 50%;width:100vw;transform:translateX(-50%);pointer-events:none;
     background:
-      linear-gradient(to top,var(--zemin),color-mix(in srgb,var(--ara) 22%,var(--zemin)) calc(var(--gecis) * .2),color-mix(in srgb,var(--ara) 72%,var(--zemin)) calc(var(--gecis) * .48),color-mix(in srgb,var(--ara) 45%,transparent) calc(var(--gecis) * .78),transparent calc(var(--gecis) * 1.15)),
+      linear-gradient(to top,var(--zemin),color-mix(in srgb,var(--ara) 14%,var(--zemin)) calc(var(--gecis) * .16),color-mix(in srgb,color-mix(in srgb,var(--ara) 82%,var(--dip)) 48%,var(--zemin)) calc(var(--gecis) * .42),color-mix(in srgb,color-mix(in srgb,var(--ara) 52%,var(--dip)) 74%,transparent) calc(var(--gecis) * .72),color-mix(in srgb,var(--ara) 16%,transparent) calc(var(--gecis) * 1.05),transparent calc(var(--gecis) * 1.4)),
       radial-gradient(ellipse 42% 74% at var(--ix) var(--iy),var(--isik),transparent),
       var(--dip);
   }
@@ -2524,7 +2524,7 @@ html[data-page="dt"] .page-head.dt-head{min-height:0;padding-block:clamp(24px,4v
 [data-theme=dark] .outis .eye{--accent:#ffe0a6}
 .eye .eye__outline{stroke-width:4}.eye .eye__sclera{fill:#fffaf0}
 .eye .eye__iris{fill:#207775;stroke:#123b41;stroke-width:4}
-.eye .eye__irisring{stroke:#f7dd9e}
+.eye__shade{fill:#143f3b;opacity:.2;pointer-events:none}
 .eye__crease{display:none}
 .outis .ocean{position:absolute;inset:auto 0 0;height:clamp(165px,27svh,360px);overflow:hidden;z-index:-1;pointer-events:none}
 .outis .surf,.outis .ripples{position:absolute;inset:auto 0 0;width:100%;height:100%}
@@ -2555,3 +2555,16 @@ html[data-page="dt"] .page-head.dt-head{min-height:0;padding-block:clamp(24px,4v
 :root[data-ton][data-page="dt"] .page-head h1{font-size:clamp(2.2rem,5vw,3.6rem)}
 @media (max-width:859px){:root[data-ton][data-page="hl"] .page-head{--gecis:20px;padding-block:12px 26px}:root[data-ton][data-page="dt"] .page-head{padding-block:28px 66px}}
 .sheet .btn svg{flex:none}
+
+/* 49. Arşiv satırları: her sayfanın kendi çiziminden kesit */
+.alist__pic{grid-area:ic;width:84px;height:84px;border-radius:8px;object-fit:cover}
+.alist__item{gap:0 24px}
+.alist__d{max-width:76ch}
+.term-end{white-space:nowrap}
+.term-end .term-tip{white-space:normal}
+@media (max-width:860px){.alist__pic{width:60px;height:60px;align-self:start;margin-top:3px}.alist__item{gap:6px 14px}}
+/* Telefonda uzun girişlerde çizim küçülür, dar olan yazıt büyür */
+@media (max-width:859px){
+  :root[data-ton="civit"] .page-head .art,:root[data-ton="mor"] .page-head .babel,:root[data-ton="mavi"] .page-head .babel{width:min(244px,62vw)}
+  :root[data-ton="altin"] .page-head .stele{margin-block-start:44px;transform:scale(1.25);transform-origin:50% 100%}
+}

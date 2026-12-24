@@ -1,7 +1,7 @@
 
 .grove{position:relative;--fg:#143f35;--gold:#89421e;--paper:#fff;background:var(--paper);color:var(--fg)}
 .grove+.site-footer{margin-top:0}
-@media screen and (prefers-reduced-motion:no-preference){.grove.animated{min-height:1065svh}}
+@media screen and (prefers-reduced-motion:no-preference){.grove.animated{min-height:806svh}}
 .grove:not(.animated) .guide{display:none}
 .grove__still{position:absolute;right:0;top:2%;width:57.5%;height:92%;object-fit:contain}
 [data-theme=dark] .grove{--fg:#f4ebd8;--gold:#ffda97;--paper:#09242b;background:radial-gradient(ellipse at 60% 45%,#163f40,#08212c)}
@@ -20,9 +20,10 @@
 .guide{display:grid;place-items:center;position:absolute;bottom:17px;left:50%;margin-left:-23px;border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);width:46px;height:46px;border-radius:100%;color:var(--gold);cursor:pointer;background:var(--paper)}
 .guide svg{width:26px;color:var(--gold);animation:driftArrow 2s infinite ease-in-out}
 @keyframes driftArrow{50%{translate:0 4px}}
-.grove .finish{left:50%;top:61%;text-align:center;transform:translateX(-50%);width:100%}
+.grove .finish{left:50%;top:80%;transform:translateX(-50%);text-align:center;transform:translateX(-50%);width:100%}
 .finish h1{height:0;overflow:hidden;visibility:hidden}
-.grove .finish .hero__line{margin-top:0}
+.finish .hero__line{display:none}
+.grove .finish .index__all{margin-top:0}
 /* Açılışta arada bir düşen yapraklar: tuval yeniden çizilmez, tarayıcı yalnızca bu öğeleri kaydırır */
 .fall{position:absolute;inset:0;pointer-events:none}
 .fall i{position:absolute;top:34%;left:64%;width:15px;height:7px;border-radius:0 100%;background:#405e28;opacity:0;animation:leafFall 13s 1s infinite linear}
@@ -52,4 +53,4 @@
 .grove.animated .guide{top:calc(100svh - var(--header-h) - 50px);top:calc(100dvh - var(--header-h) - 50px)}
 }
 @media(prefers-reduced-motion:reduce){.grove{min-height:0}.guide,.fall{display:none}.grove .view{position:relative;top:0}}
-@media print{.grove.animated{min-height:0}.grove.animated .view{position:static;height:auto}.view canvas,.guide,.fall{display:none!important}.grove .words,.grove .words.finish{position:static;transform:none;text-align:left;opacity:1!important;visibility:visible!important}.finish h1{height:auto;visibility:visible}.grove .hero__word{font-size:48pt}}
+@media print{.grove.animated{min-height:0}.grove.animated .view{position:static;height:auto}.view canvas,.guide,.fall{display:none!important}.grove .words,.grove .words.finish{position:static;transform:none;text-align:left;opacity:1!important;visibility:visible!important}.finish h1{height:auto;visibility:visible}.finish .hero__line{display:block}.grove .hero__word{font-size:48pt}}
