@@ -508,9 +508,6 @@ html.trees .tree-stage__nojs{display:none}
 .pager__roots{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pager__roots li{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:var(--sheet-solid);font-size:.75rem;font-weight:600;color:var(--ink-3)}
 .pager__roots b{font-family:var(--ipa);font-size:1rem;font-style:italic;font-weight:400;color:var(--ink)}
-.cite{padding:clamp(20px,3vw,28px);border:1px solid var(--line);border-radius:var(--r-l);background:var(--sheet)}
-.cite h2{margin-bottom:8px;font-family:var(--sans);font-size:.92rem;font-weight:700;letter-spacing:0}
-.cite p{margin-bottom:14px;font-family:var(--serif);font-size:1rem;line-height:1.65;color:var(--ink-2);overflow-wrap:anywhere}
 
 html:not(.js) .numrail{display:none}
 
@@ -601,7 +598,7 @@ html[data-theme="dark"] .ambient::after,html[data-page="outis"] .ambient::after{
 .doc__lede{margin-top:12px;font-family:var(--serif);font-size:1.12rem;line-height:1.7;color:var(--ink-2)}
 .doc h2{margin-top:clamp(28px,4vw,40px);font-size:1.35rem}
 .doc p{margin-top:10px;font-family:var(--serif);font-size:1rem;line-height:1.75;color:var(--ink-2)}
-.doc code{font-family:var(--ipa);font-size:.92em;padding:1px 6px;border-radius:6px;background:var(--accent-tint);color:var(--ink)}
+.doc code{font-family:var(--sans);font-size:.92em;padding:1px 3px;border-radius:6px;background:var(--accent-tint);color:var(--ink)}
 .doc a{color:var(--accent)}
 .doc .btn{font-family:var(--sans)}
 .doc__upd{font-size:.92rem!important;color:var(--ink-3)!important;margin-top:clamp(28px,4vw,44px)!important}
@@ -848,10 +845,6 @@ h1,h2,h3{font-weight:600;letter-spacing:-.02em}
 .pager__arrow svg{width:17px;height:17px;stroke-width:2}
 .pager:hover .pager__t{text-decoration:underline;text-underline-offset:.28em;text-decoration-thickness:1.5px}
 .pager:hover .pager__arrow{background:none;color:var(--accent);transform:translateX(4px)}
-.cite{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:4px 0 4px 16px;border:0;border-left:2px solid var(--accent);border-radius:0;background:none}
-.cite h2{grid-column:1 / -1;font-family:var(--sans);font-size:.84rem;font-weight:600;color:var(--ink-3);letter-spacing:0}
-.cite p{margin:0;font-size:1rem}
-.cite .btn{min-height:40px}
 
 /* İçindekiler */
 .toc ol{gap:4px 22px}
@@ -865,20 +858,18 @@ h1,h2,h3{font-weight:600;letter-spacing:-.02em}
 :root[data-theme="dark"] .site-footer{background:#0a2e30}
 
 @media (max-width:640px){
-  .cite{grid-template-columns:1fr}
-  .cite .btn{justify-self:start}
   .pager{flex-wrap:wrap;gap:4px 10px}
 }
 
 /* ---- 12. Yazdırma ---- */
 @media print{
   :root,:root[data-theme="dark"]{--paper:#fff;--sheet:#fff;--sheet-solid:#fff;--ink:#000;--ink-2:#222;--ink-3:#444;--line:#bbb;--line-2:#888;--accent:#000}
-  .ambient,.fragments,.progress,.babel,.worldmap,.clue,.stele,.nav__lang,.site-header,.numrail,.skip,.toast,.site-footer,.why,.why-btn,.pager,.cite button,.cog::before{display:none!important}
+  .ambient,.fragments,.progress,.babel,.worldmap,.clue,.stele,.nav__lang,.site-header,.numrail,.skip,.toast,.site-footer,.why,.why-btn,.pager,.share,.cog::before{display:none!important}
   body{background:#fff;color:#000;font-size:11pt}
   .cogmain{padding:0}
   .cog,.page-head,.overview{min-height:0!important;break-inside:avoid;page-break-inside:avoid}
   .overview .table-wrap{max-height:none;overflow:visible}
-  .table-wrap,.cite,.sub__box,.card{border-color:#999;background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .table-wrap,.sub__box,.card{border-color:#999;background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   a{text-decoration:none}
 }
 
@@ -1009,12 +1000,6 @@ html[data-page="cog"]{scroll-padding-top:calc(var(--header-h) + 4px)}
 @media (max-width:859px){.cog{padding-top:28px}}
 
 /* Künye: tek satır, küçük */
-.cite{display:flex;align-items:flex-start;gap:10px;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
-.cite__p{flex:1;margin:0;font-size:.84rem;line-height:1.55;color:var(--ink-3)}
-.cite__k{margin-right:6px;font-weight:600;color:var(--ink-2)}
-.cite__copy{flex:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:var(--r-s);color:var(--ink-3);transition:color .2s,border-color .2s}
-.cite__copy:hover{color:var(--accent);border-color:var(--accent)}
-.cite__copy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .endzone__in{gap:22px}
 
 /* Arşiv: sade liste */
@@ -1132,7 +1117,6 @@ html[data-page="cog"]{scroll-padding-top:calc(var(--header-h) + 4px)}
   .fnref,.sn__ref{min-width:22px;height:22px;font-size:.75rem;vertical-align:.2em}
   .fnback{display:inline-grid;place-items:center;min-width:28px;min-height:28px}
   .sc-ex a{padding:5px 10px;margin:0 6px 6px 0}
-  .cite__copy{width:40px;height:40px}
   .cmp__swap{width:44px;height:44px}
   .maplegend__b{padding:7px 12px}
 }
@@ -2715,3 +2699,17 @@ button.dt-row:hover .dt-row__w,.dt-row[aria-expanded="true"] .dt-row__w{color:va
   :root[data-ton="civit"] .page-head .art,:root[data-ton="mor"] .page-head .babel,:root[data-ton="mavi"] .page-head .babel{width:min(244px,62vw)}
   :root[data-ton="altin"] .page-head .stele{margin-block-start:44px;transform:scale(1.25);transform-origin:50% 100%}
 }
+
+/* 50. Girişler aynı boyda; dar ekranda dil arama ipucu kesilmez */
+.cogmain .page-head__intro{font-size:1rem;line-height:1.68}
+@media (max-width:859px){.finder__n{min-width:0}}
+@media (max-width:379px){.finder__l{width:100%}}
+
+/* 51. Sayfayı paylaş: "Sıradaki" satırının sağında */
+.endzone__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.share{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px 0 9px;border:1px solid var(--line);border-radius:var(--r-s);font-size:.84rem;color:var(--ink-2);transition:color .2s,border-color .2s}
+.share:hover{color:var(--accent);border-color:var(--accent)}
+.share svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.outis__links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px}
+@media (max-width:859px){.share{height:40px;padding:0 14px 0 12px}}
+@media print{.outis__links{display:none}}

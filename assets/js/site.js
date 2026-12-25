@@ -426,11 +426,12 @@ if (termDataEl) {
   }
 }
 
-/* Künye: erişim tarihi ve kopyalama (bütün sayfalar) */
-const accessed = $('[data-accessed]');
-if (accessed) accessed.textContent = new Date().toLocaleDateString(hkT('en-GB', 'tr-TR'), { day: 'numeric', month: 'long', year: 'numeric' });
-$$('[data-cite]').forEach(b => b.addEventListener('click', async () => {
-  const txt = ($('#citeText') || {}).textContent || '';
-  toast(await copy(txt.trim().replace(/\s+/g, ' ')) ? hkT('Citation copied', 'Künye kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
+/* Sayfayı paylaş: dokunmatik cihazda sistemin paylaşım menüsü, ötekilerde bağlantı kopyalanır */
+$$('[data-share]').forEach(b => b.addEventListener('click', async () => {
+  const url = ($('link[rel="canonical"]') || location).href;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  toast(await copy(url) ? hkT('Link copied', 'Bağlantı kopyalandı') : hkT('Copy failed', 'Kopyalanamadı'));
 }));
 })();
