@@ -20,7 +20,7 @@ const tur = w => T.map((o, i) => i).filter(i => T[i].t === w);
 const ilk = () => ({ src: { dil: tur('dil'), aile: tur('aile') }, tgt: { dil: tur('dil').filter(i => T[i].f), aile: tur('aile').filter(i => T[i].f) } });
 
 const S = {
-  alg: 'koksuz', sel: 'all', cat: 'all',
+  alg: 'koklu', sel: 'all', cat: 'all',
   ...ilk(), w: 'dil', lim: 100, h: 'F', col: true, g0: .2, g1: 1,
   run: [], open: null, chip: null, q: '', tab: 'dist', mode: 'tek',
   ilk: null, cift: [], tek: [], own: false, out: false, agg: true, proto: false, sira: null
@@ -341,7 +341,7 @@ function cikti() {
 
 function adres() {
   const q = new URLSearchParams();
-  if (S.alg !== 'koksuz') q.set('alg', S.alg);
+  if (S.alg !== 'koklu') q.set('alg', S.alg);
   if (S.sel !== 'all') q.set('sel', S.sel);
   if (S.tab !== 'dist') q.set('t', S.tab);
   const d = S.tab === 'tek' ? S.tek[0] : S.run[0];
@@ -573,7 +573,7 @@ fW?.addEventListener('change', () => { fn = +fW.value; formul(); });
 // Init from URL parameters
 {
   const q = new URLSearchParams(location.search);
-  const alg = q.get('alg'); if (alg === 'koklu') S.alg = 'koklu';
+  const alg = q.get('alg'); if (alg === 'koksuz' || alg === 'koklu') S.alg = alg;
   const sel = q.get('sel');
   if (sel && (CAT_IDX[sel] !== undefined || /^w([0-9]|1[0-2]|1[4-9]|2[0-9])$/.test(sel))) {
     S.sel = sel; S.cat = selCat();

@@ -34,12 +34,12 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=6d95f578">
-<script src="/assets/js/boot.js?v=6d95f578"></script>
-<script src="/assets/js/measure.js?v=6d95f578"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=84244acf">
+<script src="/assets/js/boot.js?v=84244acf"></script>
+<script src="/assets/js/measure.js?v=84244acf"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sav JS: Hiç Kimse Uzaklık Aracı", "url": "https://hickimse.com/tr/savjs/", "inLanguage": "tr", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isPartOf": {"@type": "WebSite", "name": "hiç kimse", "url": "https://hickimse.com/tr/"}}</script>
-<script src="/assets/js/site.js?v=6d95f578" defer></script>
-<script src="/assets/js/distance.js?v=6d95f578" defer></script>
+<script src="/assets/js/site.js?v=84244acf" defer></script>
+<script src="/assets/js/distance.js?v=84244acf" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -61,8 +61,7 @@
   <div class="dt-first">
   <div class="page-head sc-head"><div class="page-head__text"><h1 class="dt-brand">Sav JS<span class="sr-only">: </span><span>Hiç Kimse Uzaklık Aracı</span></h1></div><p class="dt-dev">v2.2 birleşik motor</p></div>
   <section class="dt-app" aria-label="Uzaklık aracı">
-    <div class="dt-bar"><div class="dt-tabs" role="tablist" aria-label="Aracın bölümleri"><button type="button" role="tab" id="dt-t-data" data-tab="data" aria-controls="dt-p-data" aria-selected="false" tabindex="-1">Veri</button><button type="button" role="tab" id="dt-t-src" data-tab="src" aria-controls="dt-p-src" aria-selected="false" tabindex="-1">Kaynak</button><button type="button" role="tab" id="dt-t-tgt" data-tab="tgt" aria-controls="dt-p-tgt" aria-selected="false" tabindex="-1">Hedef</button><button type="button" role="tab" id="dt-t-dist" data-tab="dist" aria-controls="dt-p-dist" aria-selected="true" tabindex="0">Uzaklık</button><button type="button" role="tab" id="dt-t-tek" data-tab="tek" aria-controls="dt-p-tek" aria-selected="false" tabindex="-1">Tek</button><button type="button" role="tab" id="dt-t-cok" data-tab="cok" aria-controls="dt-p-cok" aria-selected="false" tabindex="-1">Çoklu</button></div><div class="dt-tur" role="group" aria-label="Algoritma seçimi"><button type="button" data-alg="koksuz" aria-pressed="true">Köksüz (Yalnız kelimeler)</button><button type="button" data-alg="koklu" aria-pressed="false">Ortak kök (Nostratik v2.1)</button></div></div>
-    <p class="dt-notice" id="dtAlgNote" hidden>Ortak kök varsayımı açık (Nostratik v2.1 iç içe ağaç revizyonu): Sayılar ve zamirler köksüz veriye uyumlu, tarafsız iç içe ağaç kök ve ara düğümleriyle (kokler_v21.csv) değerlendirilir; temel kelimeler köksüz kalır. Bu görünüm bağımsız kanıt değil, varsayım içi tutarlılık ölçüsüdür.</p>
+    <div class="dt-bar"><div class="dt-tabs" role="tablist" aria-label="Aracın bölümleri"><button type="button" role="tab" id="dt-t-data" data-tab="data" aria-controls="dt-p-data" aria-selected="false" tabindex="-1">Veri</button><button type="button" role="tab" id="dt-t-src" data-tab="src" aria-controls="dt-p-src" aria-selected="false" tabindex="-1">Kaynak</button><button type="button" role="tab" id="dt-t-tgt" data-tab="tgt" aria-controls="dt-p-tgt" aria-selected="false" tabindex="-1">Hedef</button><button type="button" role="tab" id="dt-t-dist" data-tab="dist" aria-controls="dt-p-dist" aria-selected="true" tabindex="0">Uzaklık</button><button type="button" role="tab" id="dt-t-tek" data-tab="tek" aria-controls="dt-p-tek" aria-selected="false" tabindex="-1">Tek</button><button type="button" role="tab" id="dt-t-cok" data-tab="cok" aria-controls="dt-p-cok" aria-selected="false" tabindex="-1">Çoklu</button></div><div class="dt-tur" role="group" aria-label="Algoritma seçimi"><button type="button" data-alg="koklu" aria-pressed="true">Ortak kök (Nostratik v2.1)</button><button type="button" data-alg="koksuz" aria-pressed="false">Köksüz (Yalnız kelimeler)</button></div></div>
     <div class="dt-p" role="tabpanel" id="dt-p-data" aria-labelledby="dt-t-data" hidden>
       <div class="dt-side"><button type="button" class="dt-b" data-opt="w"></button><div class="dt-scroll" id="dtGroups"></div><p class="dt-out__n">Süzgeç: boşluk “ve”, “ ? ” “ya da”, “!” “değil” demektir.</p></div>
       <div class="dt-main">
@@ -106,7 +105,7 @@
   </section>
   <div class="dt-more"><a href="#dt-alt" aria-label="Aşağıdaki açıklamalara git"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a></div>
   </div>
-  <div class="dt-alt" id="dt-alt" tabindex="-1"><div class="dt-alt__in"><div class="dt-tur" role="group" aria-label="Algoritma seçimi"><button type="button" data-alg="koksuz" aria-pressed="true">Köksüz (Yalnız kelimeler)</button><button type="button" data-alg="koklu" aria-pressed="false">Ortak kök (Nostratik v2.1)</button></div><nav aria-label="Açıklamalar"><a href="#dt-coh">Toplu tutarlılık</a><a href="#dt-how">Nasıl çalışır</a><a href="#dt-read">Ses değişimleri</a><a href="#dt-fm">Formül</a><a href="#dt-src">Kaynakça</a></nav></div></div>
+  <div class="dt-alt" id="dt-alt" tabindex="-1"><div class="dt-alt__in"><div class="dt-tur" role="group" aria-label="Algoritma seçimi"><button type="button" data-alg="koklu" aria-pressed="true">Ortak kök (Nostratik v2.1)</button><button type="button" data-alg="koksuz" aria-pressed="false">Köksüz (Yalnız kelimeler)</button></div><nav aria-label="Açıklamalar"><a href="#dt-coh">Toplu tutarlılık</a><a href="#dt-how">Nasıl çalışır</a><a href="#dt-read">Ses değişimleri</a><a href="#dt-fm">Formül</a><a href="#dt-src">Kaynakça</a></nav></div></div>
   <section class="tk-sec dt-ozet" aria-label="Özet">
     <div><h2>Ne karşılaştırılıyor</h2><p>Sitedeki 8 aile (ön diller dahil 33 dil) ile sitede olmayan 45 dünya ailesinin tamamında 30 kavram: 6 sayı (2–7), 8 zamir (ben, sen, o, biz, siz, onlar, kim, ne) ve 16 temel kelime (su, göz, kulak, burun, ağız, diş, dil, saç, yürek, el, ayak, güneş, yıldız, ay, ateş, taş). Evrensel bebek sözcükleri (“ana”, “baba”) tamamen dışarıda bırakıldı.</p></div>
     <div><h2>Sonuç nasıl okunur</h2><p>1,000 akraba olmayan aileler arasındaki olağan uzaklıktır; küçük değer daha yakındır. Dolu noktalar bu sitedeki sekiz aileyi, boş noktalar sitede olmayan 45 aileyi gösterir. Üst çubuktan Köksüz (bağımsız) ve Ortak kök (Nostratik v2.1 varsayım içi tutarlılık) kipleri arasında, sol panelden ise Aile aile (dal ayrıştırmalı) ile Ham (çekimsiz) kanalları arasında geçebilirsin. Köksüz kipte sekiz ailenin birbirine en uzak uçları (ör. Moğolca ile Etrüskçe) köksüz yüzey benzerliğini 45 ailenin şans tabanının altına düşürdüğü için araya bazı yabancı aileler girmesi doğaldır; Ortak kök kipi önerilen ağaç varsayımı altındaki tam kümelenmeyi gösterir.</p></div>

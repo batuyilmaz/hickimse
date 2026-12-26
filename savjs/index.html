@@ -34,12 +34,12 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=6d95f578">
-<script src="/assets/js/boot.js?v=6d95f578"></script>
-<script src="/assets/js/measure.js?v=6d95f578"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=84244acf">
+<script src="/assets/js/boot.js?v=84244acf"></script>
+<script src="/assets/js/measure.js?v=84244acf"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sav JS: Hiç Kimse Distance Tool", "url": "https://hickimse.com/savjs/", "inLanguage": "en", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isPartOf": {"@type": "WebSite", "name": "hiç kimse", "url": "https://hickimse.com/"}}</script>
-<script src="/assets/js/site.js?v=6d95f578" defer></script>
-<script src="/assets/js/distance.js?v=6d95f578" defer></script>
+<script src="/assets/js/site.js?v=84244acf" defer></script>
+<script src="/assets/js/distance.js?v=84244acf" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -61,8 +61,7 @@
   <div class="dt-first">
   <div class="page-head sc-head"><div class="page-head__text"><h1 class="dt-brand">Sav JS<span class="sr-only">: </span><span>Hiç Kimse Distance Tool</span></h1></div><p class="dt-dev">v2.2 unified engine</p></div>
   <section class="dt-app" aria-label="Distance tool">
-    <div class="dt-bar"><div class="dt-tabs" role="tablist" aria-label="Sections of the tool"><button type="button" role="tab" id="dt-t-data" data-tab="data" aria-controls="dt-p-data" aria-selected="false" tabindex="-1">Data</button><button type="button" role="tab" id="dt-t-src" data-tab="src" aria-controls="dt-p-src" aria-selected="false" tabindex="-1">Source</button><button type="button" role="tab" id="dt-t-tgt" data-tab="tgt" aria-controls="dt-p-tgt" aria-selected="false" tabindex="-1">Target</button><button type="button" role="tab" id="dt-t-dist" data-tab="dist" aria-controls="dt-p-dist" aria-selected="true" tabindex="0">Distance</button><button type="button" role="tab" id="dt-t-tek" data-tab="tek" aria-controls="dt-p-tek" aria-selected="false" tabindex="-1">Single</button><button type="button" role="tab" id="dt-t-cok" data-tab="cok" aria-controls="dt-p-cok" aria-selected="false" tabindex="-1">Multi</button></div><div class="dt-tur" role="group" aria-label="Algorithm mode"><button type="button" data-alg="koksuz" aria-pressed="true">Rootless (Words only)</button><button type="button" data-alg="koklu" aria-pressed="false">Shared roots (Nostratic v2.1)</button></div></div>
-    <p class="dt-notice" id="dtAlgNote" hidden>Shared-root hypothesis active (Nostratic v2.1 nested revision): Numerals and pronouns are evaluated via the data-balanced nested phylogenetic roots in kokler_v21.csv; core words remain rootless. This measures internal consistency under the proposed tree, not independent proof.</p>
+    <div class="dt-bar"><div class="dt-tabs" role="tablist" aria-label="Sections of the tool"><button type="button" role="tab" id="dt-t-data" data-tab="data" aria-controls="dt-p-data" aria-selected="false" tabindex="-1">Data</button><button type="button" role="tab" id="dt-t-src" data-tab="src" aria-controls="dt-p-src" aria-selected="false" tabindex="-1">Source</button><button type="button" role="tab" id="dt-t-tgt" data-tab="tgt" aria-controls="dt-p-tgt" aria-selected="false" tabindex="-1">Target</button><button type="button" role="tab" id="dt-t-dist" data-tab="dist" aria-controls="dt-p-dist" aria-selected="true" tabindex="0">Distance</button><button type="button" role="tab" id="dt-t-tek" data-tab="tek" aria-controls="dt-p-tek" aria-selected="false" tabindex="-1">Single</button><button type="button" role="tab" id="dt-t-cok" data-tab="cok" aria-controls="dt-p-cok" aria-selected="false" tabindex="-1">Multi</button></div><div class="dt-tur" role="group" aria-label="Algorithm mode"><button type="button" data-alg="koklu" aria-pressed="true">Shared roots (Nostratic v2.1)</button><button type="button" data-alg="koksuz" aria-pressed="false">Rootless (Words only)</button></div></div>
     <div class="dt-p" role="tabpanel" id="dt-p-data" aria-labelledby="dt-t-data" hidden>
       <div class="dt-side"><button type="button" class="dt-b" data-opt="w"></button><div class="dt-scroll" id="dtGroups"></div><p class="dt-out__n">Filter: a space means “and”, “ ? ” means “or”, “!” means “not”.</p></div>
       <div class="dt-main">
@@ -106,7 +105,7 @@
   </section>
   <div class="dt-more"><a href="#dt-alt" aria-label="Go to the explanations below"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></a></div>
   </div>
-  <div class="dt-alt" id="dt-alt" tabindex="-1"><div class="dt-alt__in"><div class="dt-tur" role="group" aria-label="Algorithm mode"><button type="button" data-alg="koksuz" aria-pressed="true">Rootless (Words only)</button><button type="button" data-alg="koklu" aria-pressed="false">Shared roots (Nostratic v2.1)</button></div><nav aria-label="Explanations"><a href="#dt-coh">Group coherence</a><a href="#dt-how">How it works</a><a href="#dt-read">Sound changes</a><a href="#dt-fm">Formula</a><a href="#dt-src">Sources</a></nav></div></div>
+  <div class="dt-alt" id="dt-alt" tabindex="-1"><div class="dt-alt__in"><div class="dt-tur" role="group" aria-label="Algorithm mode"><button type="button" data-alg="koklu" aria-pressed="true">Shared roots (Nostratic v2.1)</button><button type="button" data-alg="koksuz" aria-pressed="false">Rootless (Words only)</button></div><nav aria-label="Explanations"><a href="#dt-coh">Group coherence</a><a href="#dt-how">How it works</a><a href="#dt-read">Sound changes</a><a href="#dt-fm">Formula</a><a href="#dt-src">Sources</a></nav></div></div>
   <section class="tk-sec dt-ozet" aria-label="Overview">
     <div><h2>What is compared</h2><p>Thirty concepts across all 53 families (8 families of this site, 33 languages including proto-forms, and 45 unrelated world families): 6 numerals (2–7), 8 pronouns (I, you, he, we, you pl., they, who, what), and 16 core words (water, eye, ear, nose, mouth, tooth, tongue, hair, heart, hand, foot, sun, star, moon, fire, stone). Universal nursery words (“mother”, “father”) are excluded everywhere.</p></div>
     <div><h2>How to read the result</h2><p>1.000 is the expected distance between unrelated families; smaller is closer. Filled dots mark the eight families on this site; empty dots mark the 45 outside families. Use the top bar to switch between Rootless (independent) and Shared roots (Nostratic v2.1 hypothesis consistency), and the channel buttons to compare By family (branch-decomposed) against Plain (zero family pull). In Rootless mode, distant opposite ends of the 8-family continuum (e.g. Mongolic vs Etruscan) naturally lose surface similarity below the 45-family chance floor, so some outside families appear in between; Shared roots shows the full cluster under the proposed tree.</p></div>
